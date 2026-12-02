@@ -1,68 +1,69 @@
 name: Refresh global intelligence snapshot
-
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: '17 */6 * * *'
   push:
+    branches: [main]
     paths:
-      - "sentinel/intelligence_pipeline.py"
-      - "sentinel/extra_feeds.py"
-      - "sentinel/test_extra_feeds.py"
-      - ".github/workflows/intelligence.yml"
-
+      - 'sentinel/intelligence_pipeline.py'
+      - 'sentinel/extra_feeds.py'
+      - 'nexus_v2/**'
+      - '.github/workflows/intelligence.yml'
 permissions:
   contents: write
-
 concurrency:
   group: nexus-intelligence-refresh
   cancel-in-progress: false
-
 jobs:
   intelligence:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Install runtime dependencies for full unittest discovery
-        run: python3 -m pip install -r sentinel/requirements.txt
-      - name: Run parser regression tests before collecting
-        run: PYTHONPATH=.:sentinel python3 -m unittest discover -s sentinel -p "test_*.py" -v
-      - name: Collect licensed public threat intelligence
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Existing collector dependencies and tests
+        run: |
+          python3 -m pip install -r sentinel/requirements.txt
+          PYTHONPATH=.:sentinel python3 -m unittest discover -s sentinel -p 'test_*.py' -v
+          python3 -m unittest discover -s nexus_v2 -p 'test_*.py' -v
+      - name: Collect licensed IP observations (existing pipeline)
         env:
           ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
         run: python3 sentinel/intelligence_pipeline.py
-      - name: Validate snapshot
+      - name: Validate existing snapshots
         run: |
           python3 - <<'PY'
           import json
-          d=json.load(open("data/overview.json"))
-          assert d["schema"] == 2
-          assert d["indicators"].get("unique_indicators") is not None
-          extra=json.load(open("data/extra.json"))
-          assert extra["schema"] == 1
-          assert len(extra["source_health"]) == 4
-          assert len(json.dumps(extra)) < 2_000_000
-          print("Country rows:",len(d["indicators"].get("countries",[])))
-          print("Indicator rows:",d["indicators"].get("unique_indicators"))
+          d=json.load(open('data/overview.json')); assert d['schema']==2 and d['indicators'].get('unique_indicators') is not None
+          e=json.load(open('data/extra.json')); assert e['schema']==1 and len(e['source_health'])==4 and len(json.dumps(e))<2_000_000
           PY
-      - name: Commit generated data only if changed
+      - name: Collect full CISA KEV and current EPSS
+        run: python3 nexus_v2/collect.py
+      - name: Render all pages and static globe
         run: |
-          git config user.name "nexus-intelligence-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/overview.json data/extra.json data/kev.json data/index/
+          python3 nexus_v2/build.py
+          node nexus_v2/build_geo.mjs
+          node --check nexus_v2/site.js
+          node --check nexus_v2/globe.js
+      - name: Vendor exact WebGL dependency
+        run: |
+          npm install --prefix "$RUNNER_TEMP/nexus-three" --no-save --ignore-scripts --no-audit --no-fund three@0.160.1
+          cp "$RUNNER_TEMP/nexus-three/node_modules/three/build/three.module.js" public-v2/nexus-assets/
+          cp "$RUNNER_TEMP/nexus-three/node_modules/three/LICENSE" public-v2/nexus-assets/three-LICENSE.txt
+      - name: Commit snapshot and matching HTML atomically
+        run: |
+          git config user.name 'nexus-intelligence-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/overview.json data/extra.json data/kev.json data/index/ data/nexus-priority.json public-v2/
           if ! git diff --cached --quiet; then
-            git commit -m "data: refresh attributed multi-source cyber intelligence snapshot"
-            # Preserve source changes that landed while collection was running.
-            for attempt in 1 2 3; do
-              git pull --rebase origin main
-              if git push; then break; fi
-              if [ "$attempt" -eq 3 ]; then exit 1; fi
-              sleep 2
-            done
-          else
-            echo "No data update"
+            git commit -m 'data: publish validated NEXUS snapshot and static site'
+            git push origin HEAD:main
           fi

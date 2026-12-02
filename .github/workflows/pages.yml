@@ -1,5 +1,4 @@
 name: Publish NEXUS website
-
 on:
   push:
     branches: [main]
@@ -7,16 +6,13 @@ on:
   workflow_run:
     workflows: [Refresh global intelligence snapshot]
     types: [completed]
-
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
   group: nexus-pages
   cancel-in-progress: false
-
 jobs:
   publish:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
@@ -31,12 +27,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify the public site
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify existing site and tools
         run: |
           node --test tests/*.test.mjs
           node scripts/check-site.mjs
-      - name: Package public assets
-        run: node scripts/package-site.mjs
+      - name: Package public assets and overlay pre-rendered v2
+        run: |
+          node scripts/package-site.mjs
+          python3 nexus_v2/overlay.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
