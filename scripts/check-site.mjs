@@ -16,6 +16,11 @@ for(const file of await readdir(root)){
  if(/<script(?![^>]*src=)[^>]*>\s*\S/.test(html))failures.push(file+': inline executable script');
 }
 for(const file of ['radar.css','styles.css'])if((await readFile(file,'utf8')).includes('@import'))failures.push(file+': remote font import');
+for (const file of await readdir('console/ui')) {
+ if (!/\.m?js$/.test(file)) continue;
+ const result = spawnSync(process.execPath, ['--check', 'console/ui/' + file], {encoding:'utf8'});
+ if (result.status) failures.push(result.stderr);
+}
 const manifest=JSON.parse(await readFile('data/index/manifest.json','utf8'));
 for(const key of manifest.shard_keys)await stat('data/index/'+key+'.json');
 if(!JSON.parse(await readFile('data/kev.json','utf8')).records.length)failures.push('Empty KEV index');

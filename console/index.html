@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#060b14">
+  <meta name="description" content="Explore global IP indicator concentrations and DShield observations. Prioritize CISA known exploited vulnerabilities for your product watchlist.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <link rel="canonical" href="https://zakadili.github.io/nexus-3d/">
+  <meta property="og:image" content="https://zakadili.github.io/nexus-3d/assets/social-card.png">
+  <link rel="icon" href="./ui/mark.svg">
+  <link rel="preload" href="./ui/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./ui/console.css">
+  <title>NEXUS — Global Threat Intelligence</title>
+  <script type="module" src="./ui/console.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="bar container">
+    <a class="brand" href="#map" aria-label="NEXUS home"><img src="./ui/mark.svg" alt="" width="38" height="36">NEXUS</a>
+    <nav aria-label="Primary navigation">
+      <a href="#map"><i data-icon="globe"></i>Threat map</a>
+      <a href="#vulnerabilities"><i data-icon="shield-alert"></i>Vulnerabilities</a>
+      <a href="#watchlist"><i data-icon="bookmark"></i>Watchlist<span id="saved"></span></a>
+      <a href="#sensors"><i data-icon="radio"></i>Sensors</a>
+    </nav>
+    <div class="utilities">
+      <time id="clock"></time>
+      <button id="sources"><i data-icon="database"></i>Data sources</button>
+    </div>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <noscript>Enable JavaScript for the globe, or use the <a href="./vulnerabilities/">static vulnerability catalog</a> and <a href="./globe/">country table</a>.</noscript>
+  <div id="status" role="status">Loading intelligence…</div>
+  <section id="map" hidden>
+    <div class="space">
+      <canvas id="stars" aria-hidden="true"></canvas>
+      <div class="scene container">
+        <div class="overview">
+          <h1>Global threat map</h1>
+          <div class="stamp"><span id="fresh"></span><span id="updated"></span><button id="refresh" title="Check for new snapshot" aria-label="Check for new snapshot"><i data-icon="refresh-cw"></i></button></div>
+          <div class="stats" id="stats"></div>
+          <label class="layer"><i data-icon="layers"></i>
+            <select id="layer" aria-label="Indicator layer">
+              <option value="all">All indicators</option>
+              <option value="multi">Multi-source only</option>
+              <option value="dshield">DShield sensors</option>
+              <option value="blocklistde">blocklist.de</option>
+              <option value="ipsum">IPsum</option>
+              <option value="feodo">Feodo Tracker</option>
+            </select><i data-icon="chevron-down"></i>
+          </label>
+        </div>
+        <div class="stage">
+          <canvas id="world" tabindex="0" role="img" aria-label="IP indicators by country. Drag or use arrow keys to rotate, plus and minus to zoom. Select a country or open all countries for details."></canvas>
+          <div id="tip" hidden></div>
+          <div class="map-tools">
+            <button data-control="out" title="Zoom out" aria-label="Zoom out"><i data-icon="minus"></i></button>
+            <button data-control="in" title="Zoom in" aria-label="Zoom in"><i data-icon="plus"></i></button>
+            <button data-control="spin" title="Auto-rotate" aria-pressed="false" aria-label="Auto-rotate"><i data-icon="play"></i></button>
+            <button data-control="reset" title="Reset globe" aria-label="Reset globe"><i data-icon="rotate-ccw"></i></button>
+            <button data-control="expand" title="Expand map" aria-label="Expand map"><i data-icon="maximize"></i></button>
+          </div>
+        </div>
+        <div class="ranking box">
+          <div class="heading"><h2>Top countries</h2><button class="bare" id="about-map" title="About these locations" aria-label="About these locations"><i data-icon="info"></i></button></div>
+          <div id="leaders"></div>
+          <button id="countries" class="link">View all countries <i data-icon="arrow-right"></i></button>
+        </div>
+        <div class="legend"><span>Listed IPs</span><span>1–99</span><span>100–999</span><span>1,000+</span></div>
+        <small class="note">IP allocation, not attacker location · <a href="https://db-ip.com/">DB-IP</a></small>
+      </div>
+    </div>
+    <section class="priority container">
+      <div class="heading"><h2><i data-icon="zap"></i>Priority vulnerabilities</h2><a href="#vulnerabilities" class="link">View all <i data-icon="arrow-right"></i></a></div>
+      <div id="priorities"></div>
+    </section>
+  </section>
+  <section id="catalog" class="container page" hidden></section>
+  <section id="sensors" class="container page" hidden></section>
+</main>
+<footer class="container">
+  <span>NEXUS / Global threat intelligence</span>
+  <div><a href="./briefings/">Weekly briefings</a><a href="./feed.xml">RSS</a><a href="./methodology/">Methodology</a><a href="https://github.com/zakadili/nexus-3d">GitHub</a></div>
+</footer>
+<dialog id="panel" aria-labelledby="dialog-title">
+  <div class="heading"><h2 id="dialog-title"></h2><button aria-label="Close dialog" id="close"><i data-icon="x"></i></button></div>
+  <div id="details"></div>
+</dialog>
+<div id="toast" role="status"></div>
+</body>
+</html>
