@@ -70,7 +70,7 @@ function showLayer(){
       <strong>${fmt(total)}</strong>${all?spark(overview.history):''}</div>
     <div><h3>${icon('earth')}Countries & regions</h3><strong>${total==null?'—':fmt(rows.length)}</strong></div>
     <div><h3>${icon(all?'layers':'scan-line')}${all?'Multi-source IPs':layer.value==='multi'?'Share of mapped IPs':'Mapped IPs'}</h3><strong>${layer.value==='multi'?pct(mapped/ind.resolved_indicators):fmt(all?distribution(ind,'multi').mapped:total==null?null:mapped)}</strong></div>`;
-  $('#leaders').innerHTML=rankings(rows.slice(0,7));
+  $('#leaders').innerHTML=total==null?'<p class="amber">Feed unavailable during this collection.</p>':rankings(rows.slice(0,7));
   $('#countries').disabled=!rows.length;
 }
 layer.onchange=showLayer;
@@ -212,12 +212,16 @@ document.addEventListener('click',e=>{
   }
 });
 const filters={q:'',sort:'priority',ransom:false,pending:false,page:0};
+function renderCatalogTime(){
+  $('#catalog-time').textContent='CISA KEV · '+intel.kev_version+'   /   FIRST EPSS · '+intel.epss_date+
+    (stale(intel.generated_at)||stale(intel.epss_date,72)?' · Stale data':'');
+}
 function catalog(){
   const personal=view==='watchlist';
   $('#catalog').innerHTML=`
     <h1>${personal?'Watchlist':'Vulnerabilities'}</h1>
     <p>${personal?'Bookmark a product to match all its entries in CISA’s catalog. '+(limited?'Storage unavailable. Changes last for this session.':'Saved only in this browser.'):'Known exploited vulnerabilities ranked for patch review. Check versions against your own inventory.'}</p>
-    <div class="meta">CISA KEV · ${esc(intel.kev_version)} &nbsp; / &nbsp; FIRST EPSS · ${esc(intel.epss_date)} ${stale(intel.generated_at)||stale(intel.epss_date,72)?'· Stale data':''}</div>
+    <div class="meta" id="catalog-time"></div>
     <div id="chips"></div>
     <div id="filters">
       <label class="search">${icon('search')}<input id="query" type="search" placeholder="Search CVE, vendor or product" aria-label="Search CVE, vendor or product"></label>
@@ -226,6 +230,7 @@ function catalog(){
       <label class="check"><input id="ransom" type="checkbox">Known ransomware use</label>
     </div>
     <div id="results"></div>`;
+  renderCatalogTime();
   const update=()=>{
     filters.q=$('#query').value;filters.sort=$('#sort').value;filters.ransom=$('#ransom').checked;filters.pending=$('#pending').checked;filters.page=0;
     drawCatalog();
@@ -255,21 +260,32 @@ function drawCatalog(){
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nexus-'+view+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   };
 }
-function sensors(){
+function renderDShield(){
   const d=distribution(overview.indicators,'dshield');
   const sample=(overview.indicators.dshield_sample||[]).filter(s=>Number.isFinite(s.reports));
   const reports=sample.reduce((sum,s)=>sum+s.reports,0);
+  const container=$('#dshield');
+  container.innerHTML=`<h2>${icon('radio')}SANS ISC / DShield</h2>
+      <p class="meta">${stamp(overview.generated_at)} ${stale(overview.generated_at)?' · Stale':''}</p>
+`;
+  if(d.total==null){
+    container.insertAdjacentHTML('beforeend','<p class="amber">DShield unavailable during this collection. No activity estimate is available.</p>');
+    return;
+  }
+  container.insertAdjacentHTML('beforeend',`<strong class="big">${fmt(d.total)}</strong> source IPs
+      <p>Top addresses reported by participating sensors. ${fmt(d.mapped)} mapped across ${d.rows.length} countries and regions. Counts are separate from your decoy.</p>
+      <button class="btn accent" id="dshield-map">Show on globe ${icon('arrow-right')}</button>
+      ${sample.length?`<h3>Report volume</h3><p>${fmt(reports)} reports for the published sample of ${fmt(sample.length)} IPs. Reports can repeat for the same source. This sample covers only part of the feed.</p>`:''}
+      <h3>Top allocations</h3><div id="sensor-leaders"></div>`);
+  $('#sensor-leaders').innerHTML=d.rows.slice(0,5).map(r=>`<div class="pair"><span>${flag(r.code)} ${esc(country(r.code))}</span><b>${fmt(r.count)}</b></div>`).join('');
+  $('#dshield-map').onclick=()=>{layer.value='dshield';showLayer();location.hash='map'};
+}
+function sensors(){
   $('#sensors').innerHTML=`
     <h1>Sensor observations</h1>
     <p>Compare public reporting with counts from your own HTTP decoy. Requests may include crawlers or benign scans.</p>
     <div class="cards">
-      <section class="box"><h2>${icon('radio')}SANS ISC / DShield</h2>
-      <p class="meta">${stamp(overview.generated_at)} ${stale(overview.generated_at)?' · Stale':''}</p>
-      <strong class="big">${fmt(d.total)}</strong> source IPs
-      <p>Top addresses reported by participating sensors. ${fmt(d.mapped)} mapped across ${d.rows.length} countries and regions. Counts are separate from your decoy.</p>
-      <button class="btn accent" id="dshield-map">Show on globe ${icon('arrow-right')}</button>
-      ${sample.length?`<h3>Report volume</h3><p>${fmt(reports)} reports for the published sample of ${fmt(sample.length)} IPs. Reports can repeat for the same source. This sample covers only part of the feed.</p>`:''}
-      <h3>Top allocations</h3><div id="sensor-leaders"></div></section>
+      <section class="box" id="dshield"></section>
       <section class="box"><h2>${icon('server')}Your HTTP decoy</h2>
       <p>Run the optional counter on an isolated Linux host you control. No listener runs on this website. The counter keeps only hourly totals by request method.</p>
       <a class="link" href="https://github.com/zakadili/nexus-3d/tree/main/sensor" target="_blank" rel="noopener">Setup guide ${icon('arrow-up-right')}</a>
@@ -278,8 +294,7 @@ function sensors(){
       <div class="actions"><button id="analyze" class="btn accent">View report</button><button class="btn" id="clear">Clear</button></div>
       <div id="analysis" role="status"></div></section>
     </div>`;
-  $('#sensor-leaders').innerHTML=d.rows.slice(0,5).map(r=>`<div class="pair"><span>${flag(r.code)} ${esc(country(r.code))}</span><b>${fmt(r.count)}</b></div>`).join('');
-  $('#dshield-map').onclick=()=>{layer.value='dshield';showLayer();location.hash='map'};
+  renderDShield();
   $('#clear').onclick=()=>{$('#report').value='';$('#analysis').textContent=''};
   $('#analyze').onclick=()=>{
     try{
@@ -334,7 +349,11 @@ async function load(refresh=false){
     if(!refresh)route();
     showLayer();drawSaved();
     if(refresh){
-
+      if(changed){
+        if(panel.open)panel.close();
+        if(view==='sensors')renderDShield();
+        if(view==='watchlist'||view==='vulnerabilities')renderCatalogTime();
+      }
       notify(changed?'Snapshot updated':'Already on the latest published snapshot');
     }
   }catch(err){

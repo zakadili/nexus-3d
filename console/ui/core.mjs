@@ -5,7 +5,7 @@ export function distribution(ind,layer){
   const mapped=rows.reduce((n,c)=>n+c.count,0);
   const feed=ind.source_health.find(f=>f.id===layer);
   const total=layer==='all'?ind.unique_indicators:layer==='multi'?mapped:feed?.status==='ok'?feed.records:null;
-  return {rows,mapped,total};
+  return total==null?{rows:[],mapped:null,total:null}:{rows,mapped,total};
 }
 export function filterRecords(records,q,sort,onlyRansom){
   const terms=q.trim().toLowerCase().split(/\s+/);

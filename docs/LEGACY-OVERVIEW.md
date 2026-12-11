@@ -182,4 +182,3 @@ Threat-intelligence data is provided for informational purposes. IP and country 
 ## Public website publication
 
 Pages uses the `Publish NEXUS website` workflow. It validates and packages public files on code pushes and after a successful intelligence collection, so bot-published data reaches the live site. Keep GitHub Pages Source set to **GitHub Actions**. See [maintenance and verification](../AUDIT-FIXES.md).
-

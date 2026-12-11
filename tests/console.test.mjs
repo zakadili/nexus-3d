@@ -31,7 +31,7 @@ test('feed filters count mapped addresses separately from unresolved IPs and fai
   assert.equal(distribution(ind,'multi').total,1);
   assert.equal(distribution(ind,'dshield').mapped,2);
   assert.equal(distribution(ind,'dshield').total,3);
-  assert.equal(distribution(ind,'down').total,null);
+  assert.deepEqual(distribution(ind,'down'),{rows:[],mapped:null,total:null});
 });
 
 test('filter and sort preserve source order and vendor-specific product identity',()=>{
