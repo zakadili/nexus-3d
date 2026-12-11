@@ -30,7 +30,7 @@ nav a{height:100%;gap:9px;color:#a6b5cb;font-weight:490;position:relative;white-
 nav a[aria-current]{color:var(--blue)}
 nav a[aria-current]:after{content:"";position:absolute;bottom:-1px;width:100%;height:2px;background:#58baff;box-shadow:0 -4px 17px #36a1ff8a}
 #saved:not(:empty){font:12px var(--mono);color:var(--blue)}
-.utilities{margin-left:auto;gap:25px}
+.utilities{margin-left:auto;gap:12px}
 .utilities time{font:13px var(--mono);letter-spacing:.025em;color:#acbdd3;white-space:nowrap}
 .utilities button,.btn,.map-tools,.layer,.search,#sort,textarea{border-radius:8px;background:#0d1624;border:1px solid #28364b}
 .utilities button,.btn{padding:10px 15px;gap:9px;font-size:13px;font-weight:500;white-space:nowrap}
@@ -117,7 +117,7 @@ option{background:#101b2c;color:#eee}
 .bookmark[aria-pressed=true]{color:var(--blue)}
 footer{color:#8da0ba;font-size:12px;border-top:1px solid var(--border);padding-block:26px}
 footer div,.actions,.pagination,#chips{gap:18px;flex-wrap:wrap}
-.page{padding-block:54px}
+.page{padding-block:54px}.page>.actions{margin-top:20px}
 .page p,dialog p,.muted{color:#a7b9d1;font-size:14px;line-height:1.7;margin-block:14px}
 .meta{color:var(--muted);font:12px var(--mono);line-height:1.8}
 #chips{gap:9px;margin-top:23px}
@@ -301,3 +301,17 @@ dialog .heading{border-bottom:1px solid var(--border);padding:20px 26px}
   .country-panel{margin-right:2vw;width:min(34vw,460px)}
   .country-panel::backdrop{backdrop-filter:none;background:linear-gradient(to left,#00081566,transparent)}
 }
+
+@media(max-width:1180px){
+  .bar{gap:25px}.utilities{gap:8px}.utilities button,.report-link{padding:9px 10px}
+}
+@media(min-width:801px) and (max-width:1070px){
+  .bar{gap:20px}.utilities button{font-size:0;gap:0}.bar nav{gap:15px}.bar nav .icon{display:none}
+}
+@media(max-width:800px){
+  .report-link{font-size:12px;padding:7px 10px}.utilities button{font-size:0;gap:0;padding:9px}
+}
+@media(max-width:385px){
+  .report-link .icon{display:none}.brand{gap:5px;font-size:16px}
+}
+@media(max-width:1375px){.utilities time{display:none}}

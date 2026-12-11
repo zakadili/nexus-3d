@@ -16,6 +16,12 @@ Search CISA's Known Exploited Vulnerabilities catalog by product, vendor or CVE.
 
 Bookmark any row to follow that vendor and product. Choose **Needs review** to see outstanding records. Marking a CVE reviewed records a timestamp for that ID, even if its advisory changes later. Review status does not establish that a patch was installed. Watchlists and reviews use this browser's local storage. Export JSON includes the current filtered results and review dates.
 
+## Patch briefings and alerts
+
+[Create a patch briefing](https://zakadili.github.io/nexus-3d/report/) using recent public data or [start from your watchlist](https://zakadili.github.io/nexus-3d/report/?scope=watchlist). Choose products, set a date window and print a PDF. Named profiles stay in browser storage, so use client aliases on a private device. Reports indicate which products merit review. Always verify affected versions independently.
+
+The [optional delivery tool](alerts/README.md) runs privately on a separate operator host. It supports consented email and Telegram delivery, duplicate suppression and optional local AI selection of evidence-backed highlights. Default previews are offline. GitHub Pages sends no notifications.
+
 ## Sensors
 
 The DShield layer shows SANS ISC observations, which can include benign scanning. The aggregate report count uses only the labeled sample. The [optional HTTP decoy](sensor/README.md) runs separately on infrastructure you control. It returns an empty 404 and keeps hourly counters in memory. Paste its report into Sensors for local analysis. The website has no public collection endpoint.

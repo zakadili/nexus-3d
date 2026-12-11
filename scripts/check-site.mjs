@@ -1,5 +1,5 @@
 import {readdir,readFile,stat} from 'node:fs/promises';
-import {resolve,dirname} from 'node:path';
+import {resolve,dirname,join as joinPath} from 'node:path';
 import {spawnSync} from 'node:child_process';
 const root=process.cwd(),failures=[];
 for(const file of await readdir(root)){
@@ -16,9 +16,9 @@ for(const file of await readdir(root)){
  if(/<script(?![^>]*src=)[^>]*>\s*\S/.test(html))failures.push(file+': inline executable script');
 }
 for(const file of ['radar.css','styles.css'])if((await readFile(file,'utf8')).includes('@import'))failures.push(file+': remote font import');
-for (const file of await readdir('console/ui')) {
+for (const folder of ['console/ui', 'console/report']) for (const file of await readdir(folder)) {
  if (!/\.m?js$/.test(file)) continue;
- const result = spawnSync(process.execPath, ['--check', 'console/ui/' + file], {encoding:'utf8'});
+ const result = spawnSync(process.execPath, ['--check', joinPath(folder,file)], {encoding:'utf8'});
  if (result.status) failures.push(result.stderr);
 }
 const manifest=JSON.parse(await readFile('data/index/manifest.json','utf8'));

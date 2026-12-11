@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#060b13">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta name="description" content="Build a client patch briefing from CISA known exploited vulnerabilities and FIRST exploitation estimates. Choose products and print or save a PDF in your browser.">
+  <title>Patch briefing builder | NEXUS</title>
+  <link rel="canonical" href="https://zakadili.github.io/nexus-3d/report/">
+  <link rel="icon" href="../ui/mark.svg">
+  <link rel="stylesheet" href="report.css">
+  <script type="module" src="report.mjs"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap line">
+      <a class="brand" href="../" aria-label="NEXUS home"><img src="../ui/mark.svg" width="32" height="32" alt="">NEXUS</a>
+      <nav aria-label="Navigation">
+        <a href="../#watchlist">Watchlist</a>
+        <a class="link" href="../#vulnerabilities">Catalog <svg aria-hidden="true"><use href="../ui/icons.svg#arrow-up-right"/></svg></a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="line intro">
+      <div>
+        <h1>Patch briefing</h1>
+        <p>Turn public exploitation data into a review list for your team.</p>
+      </div>
+      <button id="print" class="primary" disabled><svg aria-hidden="true"><use href="../ui/icons.svg#download"/></svg>Print / Save PDF</button>
+    </div>
+    <noscript>Enable JavaScript to build a briefing. You can also use the <a href="../vulnerabilities/">static vulnerability catalog</a>.</noscript>
+    <p id="status" role="status">Loading the latest published snapshot…</p>
+    <div class="layout" hidden>
+      <aside aria-label="Customize your briefing">
+        <div class="line">
+          <h2>Report settings</h2>
+          <button class="link" id="reset">Use preset</button>
+        </div>
+        <div id="saved" hidden>
+          <label for="profiles">Saved clients</label>
+          <div class="line">
+            <select id="profiles"></select>
+            <button type="button" class="link" disabled id="delete">Delete</button>
+          </div>
+        </div>
+        <label for="org">Prepared by</label>
+        <input id="org" type="text" autocomplete="off" placeholder="Your organization" maxlength="64">
+        <label for="client">Prepared for</label>
+        <input id="client" type="text" autocomplete="off" placeholder="Client or team name" maxlength="64">
+        <label for="period">Added to the CISA catalog</label>
+        <select id="period">
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="90">Last 90 days</option>
+          <option value="0">All dates</option>
+        </select>
+        <div class="line products">
+          <h3 id="count">Products</h3>
+          <button class="link" id="watch">Use watchlist</button>
+        </div>
+        <ul class="chips" id="chosen"></ul>
+        <button id="choose"><svg aria-hidden="true"><use href="../ui/icons.svg#plus"/></svg>Choose products</button>
+        <button id="save">Save client profile</button>
+        <p class="note">Saved on this browser only. Anyone using this browser profile can see your saved clients. Use aliases on shared devices.</p>
+        <div id="feedback" role="status"></div>
+        <a class="link jump" href="#paper">Jump to report ↓</a>
+      </aside>
+      <article id="paper" tabindex="-1" aria-label="Printable patch briefing"></article>
+    </div>
+  </main>
+  <dialog aria-labelledby="modal-title">
+    <div class="line"><h2 id="modal-title">Choose products</h2><button id="close" class="link" aria-label="Cancel"><svg aria-hidden="true"><use href="../ui/icons.svg#x"/></svg></button></div>
+    <input id="search" type="search" placeholder="Search products or vendors" aria-label="Search products or vendors" autocomplete="off">
+    <div class="line"><p id="match-count"></p><button id="clear" class="link">Clear selection</button></div>
+    <div id="options"></div>
+    <div class="line"><button class="link" id="cancel">Cancel</button><button class="primary" id="apply">Apply</button></div>
+  </dialog>
+</body>
+</html>

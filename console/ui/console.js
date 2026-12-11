@@ -222,6 +222,7 @@ function catalog(){
     <h1>${personal?'Watchlist':'Vulnerabilities'}</h1>
     <p>${personal?'Bookmark a product to match all its entries in CISA’s catalog. '+(limited?'Storage unavailable. Changes last for this session.':'Saved only in this browser.'):'Known exploited vulnerabilities ranked for patch review. Check versions against your own inventory.'}</p>
     <div class="meta" id="catalog-time"></div>
+    <div class="actions"><a class="btn accent" href="./report/${personal?'?scope=watchlist':''}">${icon('download')} ${personal?'Create watchlist brief':'Build a patch brief'}</a></div>
     <div id="chips"></div>
     <div id="filters">
       <label class="search">${icon('search')}<input id="query" type="search" placeholder="Search CVE, vendor or product" aria-label="Search CVE, vendor or product"></label>
@@ -326,6 +327,7 @@ function route(){
 }
 function tick(){
   $('#clock').textContent=new Date().toISOString().slice(11,19)+' UTC';
+
   if(overview){
     const outdated=stale(overview.generated_at);
     $('#fresh').classList.toggle('old',outdated);
