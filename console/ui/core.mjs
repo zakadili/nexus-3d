@@ -46,3 +46,14 @@ export function parseReport(input){
   });
   return {start,end,counts,requests};
 }
+
+// The published score has two decimals; preserve that precision in the UI.
+export function priorityLabel(value){
+  return value==null?'Unscored':value>=80?'Critical':value>=60?'High':value>=40?'Elevated':'Standard';
+}
+export function formatProbability(value){
+  if(!Number.isFinite(value)||value<0||value>1)return '—';
+  if(value<1&&Number((100*value).toFixed(2))===100)return '>99.99%';
+  if(value>0&&Number((100*value).toFixed(2))===0)return '<0.01%';
+  return (100*value).toFixed(2)+'%';
+}

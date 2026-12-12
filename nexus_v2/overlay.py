@@ -1,6 +1,7 @@
 from pathlib import Path
 import shutil
 import json
+from render_console_snapshot import inject
 root=Path(__file__).resolve().parents[1]; src=root/'public-v2'; dist=root/'.site-dist'
 assert (src/'index.html').is_file() and (src/'nexus-assets/globe.svg').is_file() and (root/'data/nexus-priority.json').is_file(), 'Run the collection/build workflow first'
 for name in ('collaborator-demo.html','collaborator-demo.js','collaborator-demo.css'):
@@ -18,6 +19,8 @@ overview = json.loads((dist / 'data/overview.json').read_text())
 priority = json.loads((dist / 'data/nexus-priority.json').read_text())
 assert overview['generated_at'] == priority['geo']['observed_at'], 'Snapshot timestamps differ'
 assert priority['records'] and overview['indicators']['countries'], 'Incomplete intelligence'
+index = dist / 'index.html'
+index.write_text(inject(index.read_text(encoding='utf-8'), overview, priority), encoding='utf-8')
 for path in ('ui/console.js', 'ui/console.css', 'ui/earth.mjs', 'ui/core.mjs',
              'ui/icons.svg', 'assets/map-vendor.js', 'assets/countries-110m.json',
              'assets/country-codes.json'):

@@ -12,7 +12,7 @@ The globe uses country centroids. Colors represent listed address counts. Approx
 
 ## Prioritize reviews
 
-Search CISA's Known Exploited Vulnerabilities catalog by product, vendor or CVE. Review FIRST EPSS, known ransomware use, CISA recommendations and the [scoring methodology](https://zakadili.github.io/nexus-3d/methodology/). The console uses the published priority score with zero vendor bonus. The globe and vulnerability catalog are independent datasets.
+Search CISA's Known Exploited Vulnerabilities catalog by product, vendor or CVE. Review FIRST EPSS, known ransomware use, CISA recommendations and the [scoring methodology](https://zakadili.github.io/nexus-3d/methodology/). The console uses scoring specification v1.0: 60 × EPSS + 20 for known ransomware use + up to 15 for KEV recency (linear decay over 90 UTC days). The public vendor bonus is zero (maximum 95); an exact local vendor match may contribute up to 5 in the local model. Missing EPSS is unscored. Scores are displayed to two decimals and labels use the published thresholds (80/60/40). The globe and vulnerability catalog are independent datasets.
 
 Bookmark any row to follow that vendor and product. Choose **Needs review** to see outstanding records. Marking a CVE reviewed records a timestamp for that ID, even if its advisory changes later. Review status does not establish that a patch was installed. Watchlists and reviews use this browser's local storage. Export JSON includes the current filtered results and review dates.
 
@@ -44,7 +44,7 @@ python3 -m http.server 8144 --bind 127.0.0.1 --directory .qa
 
 Open http://127.0.0.1:8144/nexus-3d/ to match the production project path. Publish only the assembled `.site-dist` directory. The working tree includes older prototypes and server-side tools.
 
-- `console/` contains the production homepage. The final overlay publishes this directory after the generated articles, static catalog, country table and weekly RSS feed. The repository root HTML is a legacy development fixture.
+- `console/` contains the production homepage. The final overlay publishes this directory after the generated articles, static catalog, country table and weekly RSS feed, and injects a first-paint snapshot from the same validated JSON generation. The snapshot remains usable without JavaScript or if interactive data cannot load. The repository root HTML is a legacy development fixture.
 - `.github/workflows/intelligence.yml` schedules collection every six hours. Runs can be delayed. The console reports the collection time and flags snapshots older than 12 hours. The last successful publication stays online after collection failures.
 - `.github/workflows/pages.yml` tests and deploys the site on main pushes and successful snapshot workflows. Keep changes outside the generated `public-v2/` directory.
 - Geography uses [DB-IP Lite](https://db-ip.com/) under CC BY 4.0, Natural Earth geometry, D3 and TopoJSON. See [asset notes](assets/README.md) and bundled licenses in `console/ui/` for Inter, Lucide and flag-icons.

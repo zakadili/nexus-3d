@@ -34,6 +34,7 @@ jobs:
         run: |
           node --test tests/*.test.mjs
           node scripts/check-site.mjs
+          python3 -m unittest discover -s nexus_v2 -p 'test_console_snapshot.py' -v
       - name: Package public assets and overlay pre-rendered v2
         run: |
           node scripts/package-site.mjs

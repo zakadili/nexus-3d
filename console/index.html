@@ -29,13 +29,14 @@
     <div class="utilities">
       <time id="clock"></time>
       <a class="report-link btn accent" href="./report/"><i data-icon="download"></i>Patch brief</a>
-      <button id="sources"><i data-icon="database"></i>Data sources</button>
+      <button id="sources" disabled><i data-icon="database"></i>Data sources</button>
     </div>
   </div>
 </header>
 <main id="main" tabindex="-1">
-  <noscript>Enable JavaScript for the globe, or use the <a href="./vulnerabilities/">static vulnerability catalog</a> and <a href="./globe/">country table</a>.</noscript>
-  <div id="status" role="status">Loading intelligence…</div>
+  <noscript>The published snapshot below works without JavaScript. Enable JavaScript for interactive analysis.</noscript>
+  <div id="status" role="status" hidden></div>
+  <!-- NEXUS_STATIC_SNAPSHOT -->
   <section id="map" hidden>
     <div class="space">
       <canvas id="stars" aria-hidden="true"></canvas>

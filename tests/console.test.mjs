@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {distribution,filterRecords,parseReport,productKey} from '../console/ui/core.mjs';
+import {distribution,filterRecords,parseReport,productKey,priorityLabel,formatProbability} from '../console/ui/core.mjs';
 import {createEarth,unwrap} from '../console/ui/earth.mjs';
 
 const read=file=>readFile(new URL('../'+file,import.meta.url),'utf8');
@@ -58,4 +58,19 @@ test('decoy import only accepts bounded UTC buckets and exposes aggregates',()=>
 
 test('ring segments on either side of the date line remain adjacent',()=>{
   assert.deepEqual(unwrap([[-180,1],[179,1],[180,2],[-179,3]]),[[-180,1],[-181,1],[-180,2],[-179,3]]);
+});
+
+test('priority thresholds and probability display preserve meaning',()=>{
+  assert.equal(priorityLabel(79.99),'High');assert.equal(priorityLabel(80),'Critical');
+  assert.equal(priorityLabel(null),'Unscored');assert.equal(priorityLabel(59.99),'Elevated');
+  assert.equal(formatProbability(.999999),'>99.99%');assert.equal(formatProbability(1),'100.00%');
+  assert.equal(formatProbability(.000001),'<0.01%');assert.equal(formatProbability(null),'—');
+  assert.equal(formatProbability(NaN),'—');assert.equal(formatProbability(.25),'25.00%');
+});
+test('console preserves published snapshot until successful hydration',async()=>{
+  const html=await read('console/index.html');const js=await read('console/ui/console.js');
+  assert.match(html,/<!-- NEXUS_STATIC_SNAPSHOT -->/);
+  assert.ok(js.indexOf('showLayer();drawSaved();')<js.indexOf('if(fallback)fallback.hidden=true'));
+  assert.match(js,/if\(fallback\)fallback.hidden=false/);
+  assert.match(js,/controller\.abort\(\)/);
 });

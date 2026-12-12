@@ -1,6 +1,6 @@
 import {d3,topo} from '../assets/map-vendor.js';
 import {createEarth,stars} from './earth.mjs';
-import {distribution,filterRecords,productKey,parseReport} from './core.mjs';
+import {distribution,filterRecords,productKey,parseReport,priorityLabel,formatProbability} from './core.mjs';
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -8,7 +8,7 @@ const icon=name=>`<svg class="icon" aria-hidden="true"><use href="./ui/icons.svg
 $$('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon));
 const esc=x=>String(x??'').replace(/[<>"'&]/g,c=>({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[c]));
 const fmt=x=>Number.isFinite(x)?x.toLocaleString('en-US'):'—';
-const pct=x=>x==null?'—':(100*x).toFixed(2)+'%';
+const pct=formatProbability;
 const regions=new Intl.DisplayNames('en',{type:'region'});
 const country=code=>/^[A-Z]{2}$/.test(code)?regions.of(code):'Unknown';
 const flag=code=>/^[A-Z]{2}$/.test(code)?`<img class="flag" width="21" height="15" src="./ui/flags/${code.toLowerCase()}.svg" alt="">`:'';
@@ -69,7 +69,7 @@ function showLayer(){
     <div><h3>${icon('network')}${layer.value==='multi'?'Multi-source IPs':'Listed IPs'}</h3>
       <strong>${fmt(total)}</strong>${all?spark(overview.history):''}</div>
     <div><h3>${icon('earth')}Countries & regions</h3><strong>${total==null?'—':fmt(rows.length)}</strong></div>
-    <div><h3>${icon(all?'layers':'scan-line')}${all?'Multi-source IPs':layer.value==='multi'?'Share of mapped IPs':'Mapped IPs'}</h3><strong>${layer.value==='multi'?pct(mapped/ind.resolved_indicators):fmt(all?distribution(ind,'multi').mapped:total==null?null:mapped)}</strong></div>`;
+    <div><h3>${icon(all?'layers':'scan-line')}${all?'Multi-source IPs':layer.value==='multi'?'Share of mapped IPs':'Mapped IPs'}</h3><strong>${layer.value==='multi'?pct(ind.resolved_indicators>0?mapped/ind.resolved_indicators:null):fmt(all?distribution(ind,'multi').mapped:total==null?null:mapped)}</strong></div>`;
   $('#leaders').innerHTML=total==null?'<p class="amber">Feed unavailable during this collection.</p>':rankings(rows.slice(0,7));
   $('#countries').disabled=!rows.length;
 }
@@ -143,8 +143,8 @@ function expand(){
 $$('[data-control]').forEach(b=>b.onclick=()=>b.dataset.control==='expand'?expand():earth?.control(b.dataset.control));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.open&&document.body.classList.contains('expanded'))expand()});
 function score(r){
-  const level=r.score==null?'Unscored':r.score>=80?'Critical':r.score>=60?'High':r.score>=40?'Elevated':'Standard';
-  return `<span class="score ${level}">${level} ${r.score==null?'':r.score.toFixed(1)}</span>`;
+  const level=priorityLabel(r.score);
+  return `<span class="score ${level}">${level} ${r.score==null?'':r.score.toFixed(2)}</span>`;
 }
 function bookmark(r){
   const saved=watch.has(productKey(r)),label=saved?'Remove from watchlist':'Watch product';
@@ -336,20 +336,30 @@ function tick(){
 }
 tick();setInterval(tick,1000);
 async function read(path){
-  const res=await fetch('./'+path,{cache:'no-cache'});
-  if(!res.ok)throw Error('Missing '+path);
-  return res.json();
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),12000);
+  try{
+    const res=await fetch('./'+path,{cache:'no-cache',signal:controller.signal});
+    if(!res.ok)throw Error('Missing '+path);
+    return await res.json();
+  }finally{clearTimeout(timer)}
 }
 async function load(refresh=false){
   $('#refresh').disabled=true;$('#sources').disabled=true;
   try{
-    const [o,i]=await Promise.all([read('data/overview.json'),read('data/nexus-priority.json')]);
+    let [o,i]=await Promise.all([read('data/overview.json'),read('data/nexus-priority.json')]);
+    // During a Pages release, edge caches may briefly serve different generations.
+    if(o.generated_at!==i.geo?.observed_at){
+      [o,i]=await Promise.all([read('data/overview.json'),read('data/nexus-priority.json')]);
+    }
     if(o.schema!==2||i.schema!==1||!i.records?.length||!o.indicators?.countries||o.generated_at!==i.geo.observed_at)throw Error('Incomplete collection');
     const changed=intel?.generated_at!==i.generated_at;
     overview=o;intel=i;tick();
     $('#status').hidden=true;
     if(!refresh)route();
     showLayer();drawSaved();
+    const fallback=$('#published-snapshot');
+    if(fallback)fallback.hidden=true;
     if(refresh){
       if(changed){
         if(panel.open)panel.close();
@@ -360,7 +370,12 @@ async function load(refresh=false){
     }
   }catch(err){
     if(refresh)notify('Refresh failed. Showing the previous snapshot.');
-    else $('#status').innerHTML='Unable to load a consistent snapshot. <button class="link" id="retry">Try again</button>';
+    else {
+      $('#map').hidden=true;$('#catalog').hidden=true;$('#sensors').hidden=true;
+      const fallback=$('#published-snapshot');if(fallback)fallback.hidden=false;
+      $('#status').hidden=false;
+      $('#status').innerHTML='Interactive data unavailable. The published snapshot remains below. <button class="link" id="retry">Try again</button>';
+    }
     if($('#retry'))$('#retry').onclick=()=>load();
   }finally{$('#refresh').disabled=false;$('#sources').disabled=!intel}
 }
