@@ -1,4 +1,5 @@
 from pathlib import Path
+import hashlib
 import shutil
 import json
 from render_console_snapshot import inject
@@ -25,3 +26,19 @@ for path in ('ui/console.js', 'ui/console.css', 'ui/earth.mjs', 'ui/core.mjs',
              'ui/icons.svg', 'assets/map-vendor.js', 'assets/countries-110m.json',
              'assets/country-codes.json'):
     assert (dist / path).is_file(), f'Missing console asset: {path}'
+
+# Give each release a consistent module graph even on returning visits.
+ui = dist / 'ui'
+def versioned(name):
+    digest = hashlib.sha256((ui / name).read_bytes()).hexdigest()[:12]
+    return f'{name}?v={digest}'
+
+entry = ui / 'console.js'
+script = entry.read_text(encoding='utf-8')
+for module in ('core.mjs', 'earth.mjs'):
+    script = script.replace(f"'./{module}'", f"'./{versioned(module)}'")
+entry.write_text(script, encoding='utf-8')
+html = index.read_text(encoding='utf-8')
+for asset in ('console.js', 'console.css'):
+    html = html.replace(f'"./ui/{asset}"', f'"./ui/{versioned(asset)}"')
+index.write_text(html, encoding='utf-8')

@@ -1,6 +1,6 @@
 import {d3,topo} from '../assets/map-vendor.js';
 import {createEarth,stars} from './earth.mjs';
-import {compareSnapshots,distribution,filterRecords,productKey,parseReport,priorityLabel,formatProbability} from './core.mjs?v=2';
+import {compareSnapshots,distribution,filterRecords,productKey,parseReport,priorityLabel,formatProbability} from './core.mjs';
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
