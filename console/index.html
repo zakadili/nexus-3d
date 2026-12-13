@@ -11,6 +11,7 @@
   <meta property="og:image" content="https://zakadili.github.io/nexus-3d/assets/social-card.png">
   <link rel="icon" href="./ui/mark.svg">
   <link rel="preload" href="./ui/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="alternate" type="application/rss+xml" title="NEXUS weekly briefings" href="./feed.xml">
   <link rel="stylesheet" href="./ui/console.css">
   <title>NEXUS — Global Threat Intelligence</title>
   <script type="module" src="./ui/console.js"></script>
@@ -44,7 +45,7 @@
         <div class="overview">
           <h1>Global threat map</h1>
           <div class="stamp"><span id="fresh"></span><span id="updated"></span><button id="refresh" title="Check for new snapshot" aria-label="Check for new snapshot"><i data-icon="refresh-cw"></i></button></div>
-          <div class="stats" id="stats"></div>
+          <div class="stats" aria-live="polite" id="stats"></div>
           <label class="layer"><i data-icon="layers"></i>
             <select id="layer" aria-label="Indicator layer">
               <option value="all">All indicators</option>
@@ -59,7 +60,7 @@
         <div class="stage">
           <canvas id="world" tabindex="0" role="img" aria-label="IP indicators by country. Drag or use arrow keys to rotate, plus and minus to zoom. Select a country or open all countries for details."></canvas>
           <div id="tip" hidden></div>
-          <div class="map-tools">
+          <div class="map-tools" role="group" aria-label="Globe controls">
             <button data-control="out" title="Zoom out" aria-label="Zoom out"><i data-icon="minus"></i></button>
             <button data-control="in" title="Zoom in" aria-label="Zoom in"><i data-icon="plus"></i></button>
             <button data-control="spin" title="Auto-rotate" aria-pressed="false" aria-label="Auto-rotate"><i data-icon="play"></i></button>
@@ -78,6 +79,7 @@
     </div>
     <section class="priority container">
       <div class="heading"><h2><i data-icon="zap"></i>Priority vulnerabilities</h2><a href="#vulnerabilities" class="link">View all <i data-icon="arrow-right"></i></a></div>
+      <p class="muted">Ranked from CISA KEV and EPSS data. Map filters apply only to IPs.</p>
       <div id="priorities"></div>
     </section>
   </section>

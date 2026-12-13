@@ -1,6 +1,6 @@
 import {d3,topo} from '../assets/map-vendor.js';
 import {createEarth,stars} from './earth.mjs';
-import {distribution,filterRecords,productKey,parseReport,priorityLabel,formatProbability} from './core.mjs';
+import {compareSnapshots,distribution,filterRecords,productKey,parseReport,priorityLabel,formatProbability} from './core.mjs?v=2';
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -11,7 +11,7 @@ const fmt=x=>Number.isFinite(x)?x.toLocaleString('en-US'):'—';
 const pct=formatProbability;
 const regions=new Intl.DisplayNames('en',{type:'region'});
 const country=code=>/^[A-Z]{2}$/.test(code)?regions.of(code):'Unknown';
-const flag=code=>/^[A-Z]{2}$/.test(code)?`<img class="flag" width="21" height="15" src="./ui/flags/${code.toLowerCase()}.svg" alt="">`:'';
+const flag=code=>/^[A-Z]{2}$/.test(code)?`<img class="flag" width="21" height="15" loading="lazy" src="./ui/flags/${code.toLowerCase()}.svg" alt="">`:'';
 const stamp=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC';
 const stale=(time,hours=12)=>!Number.isFinite(Date.parse(time))||Math.abs(Date.now()-Date.parse(time))>hours*3600000;
 const panel=$('#panel'),details=$('#details'),layer=$('#layer');
@@ -60,6 +60,39 @@ function rankings(rows){
     <svg viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true"><rect width="${100*r.count/max}" height="2" rx="1"/></svg>
     </button>`).join('')||'<p class="muted">No mapped indicators for this layer.</p>';
 }
+const signed=n=>(n>0?'+':'')+fmt(n);
+function comparisons(){
+  const history=overview.history||[],latest=history.at(-1);
+  if(latest?.generated_at!==overview.generated_at)return [];
+  return history.slice(0,-1).reverse().filter(h=>Number.isSafeInteger(h.unique_indicators)&&Date.parse(h.generated_at)<Date.parse(latest.generated_at));
+}
+function showChanges(index=0){
+  const options=comparisons(),latest=overview.history.at(-1);
+  if(!options.length)return;
+  modal('Snapshot changes',`
+    <p>All feeds · ${stamp(latest.generated_at)}<br>Compare the latest collection with an earlier one.</p>
+    <label class="baseline">Earlier collection
+      <select id="baseline">${options.map((h,i)=>`<option value="${i}">${stamp(h.generated_at)} · ${fmt(h.unique_indicators)} IPs</option>`).join('')}</select>
+    </label>
+    <div id="movement" aria-live="polite"></div>`);
+  const select=$('#baseline');
+  select.value=String(index);
+  function draw(){
+    const earlier=options[Number(select.value)];
+    const {delta,rows,coverageChanged}=compareSnapshots(latest,earlier);
+    $('#movement').innerHTML=`
+      <p class="big">${signed(delta)} <small>net change in listed IPs</small></p>
+      ${coverageChanged?'<p class="amber">Feed availability changed between collections. This may affect the comparison.</p>':''}
+      <h3>Largest country changes</h3>
+      <p>Only countries present in both snapshots are compared. Totals include unmapped IPs.</p>
+      ${rows.slice(0,10).map(r=>`<button class="pair movement-row" data-country="${r.code}">
+        ${flag(r.code)}<span>${esc(country(r.code))}</span><small>${fmt(r.before)} → ${fmt(r.count)}</small>
+        <b>${signed(r.delta)}</b></button>`).join('')||'<p>No changes among comparable country counts.</p>'}
+      <p>Counts reflect list additions and removals. They do not measure attack volume.</p>`;
+  }
+  select.onchange=draw;draw();
+}
+
 function showLayer(){
   const ind=overview.indicators,all=layer.value==='all';
   active=distribution(ind,layer.value);
@@ -70,6 +103,12 @@ function showLayer(){
       <strong>${fmt(total)}</strong>${all?spark(overview.history):''}</div>
     <div><h3>${icon('earth')}Countries & regions</h3><strong>${total==null?'—':fmt(rows.length)}</strong></div>
     <div><h3>${icon(all?'layers':'scan-line')}${all?'Multi-source IPs':layer.value==='multi'?'Share of mapped IPs':'Mapped IPs'}</h3><strong>${layer.value==='multi'?pct(ind.resolved_indicators>0?mapped/ind.resolved_indicators:null):fmt(all?distribution(ind,'multi').mapped:total==null?null:mapped)}</strong></div>`;
+  const previous=all&&comparisons()[0];
+  if(previous){
+    const delta=ind.unique_indicators-previous.unique_indicators;
+    $('#stats').insertAdjacentHTML('beforeend',`<button id="changes" class="link" aria-haspopup="dialog"><b>${signed(delta)} IP${Math.abs(delta)===1?'':'s'}</b>Compare snapshots ${icon('arrow-right')}</button>`);
+    $('#changes').onclick=()=>showChanges();
+  }
   $('#leaders').innerHTML=total==null?'<p class="amber">Feed unavailable during this collection.</p>':rankings(rows.slice(0,7));
   $('#countries').disabled=!rows.length;
 }
@@ -79,7 +118,11 @@ function showCountries(){
     <label class="search">${icon('search')}<input type="search" placeholder="Search countries or codes" aria-label="Search countries or codes"></label>
     <div id="all-ranks">${rankings(active.rows)}</div>`);
   const input=$('#details input');input.focus();
-  input.oninput=()=>$('#all-ranks').innerHTML=rankings(active.rows.filter(r=>(country(r.code)+' '+r.code).toLowerCase().includes(input.value.toLowerCase().trim())));
+  input.oninput=()=>{
+    const q=input.value.trim().toLowerCase();
+    const matches=active.rows.filter(r=>country(r.code).toLowerCase().includes(q)||r.code.toLowerCase()===q);
+    $('#all-ranks').innerHTML=matches.length?rankings(matches):'<p role="status">No matching countries in this layer. Try another name or country code.</p>';
+  };
 }
 $('#countries').onclick=showCountries;
 function showCountry(code){
@@ -87,11 +130,11 @@ function showCountry(code){
   if(!r)return;
   const located=earth?.focus(code);
   const sources=overview.indicators.source_health;
-  const history=overview.history.filter(h=>Number.isFinite(h.country_counts?.[code]));
-  const last=history.at(-1),prev=history.at(-2);
-  const delta=last&&prev?last.country_counts[code]-prev.country_counts[code]:null;
-  const trend=delta!=null&&last.generated_at===overview.generated_at?
-    `<div class="pair"><span>Change since ${stamp(prev.generated_at)}</span><b>${delta>0?'+':''}${fmt(delta)} IPs</b></div>`:'';
+  const prev=overview.history.at(-2);
+  const delta=compareSnapshots(overview.history.at(-1),prev)?.rows.find(row=>row.code===code)?.delta;
+  const trend=layer.value==='all'&&overview.history.at(-1)?.generated_at===overview.generated_at&&delta!=null?
+    `<div class="pair"><span>All feeds since ${stamp(prev.generated_at)}</span><b>${signed(delta)} IPs</b></div>`:'';
+  const backIndex=$('#baseline')?.value;
   modal(country(code),`<div class="country-title">${flag(code)}${esc(code)} · ${esc(layer.selectedOptions[0].text)}</div>
     <p class="big">${fmt(r.count)} <small>listed IPs</small></p>
     <p>${pct(r.count/active.mapped)} of mapped IPs in this layer. ${located?'':'No globe marker is available for this region.'}</p>
@@ -101,8 +144,10 @@ function showCountry(code){
     <div class="pair"><span>Listed by two or more feeds</span><b>${fmt(r.multi_source_count)}</b></div>
     ${trend}
     <p>Feeds can overlap. DB-IP approximates address allocation. The country does not establish who operates an address or where an attack originated.</p>
+    ${backIndex!=null?'<button class="btn" id="back-changes">Back to changes</button>':''}
     <button class="btn" id="back-countries">${icon('arrow-left')} All countries</button>`);
   panel.classList.add('country-panel');
+  if(backIndex!=null)$('#back-changes').onclick=()=>showChanges(Number(backIndex));
   $('#back-countries').onclick=showCountries;
 }
 function sources(){
@@ -137,6 +182,8 @@ function hover(hit){
 function expand(){
   const full=document.body.classList.toggle('expanded');
   const btn=$('[data-control=expand]');
+  for(const el of $$('.site-header,.priority,footer,.skip'))el.inert=full;
+  btn.focus({preventScroll:true});
   btn.innerHTML=icon(full?'minimize':'maximize');
   btn.title=full?'Exit expanded map':'Expand map';btn.setAttribute('aria-label',btn.title);
 }
@@ -330,6 +377,8 @@ function tick(){
 
   if(overview){
     const outdated=stale(overview.generated_at);
+    if($('#fresh').classList.contains('old')===outdated&&$('#updated').dataset.time===overview.generated_at)return;
+    $('#updated').dataset.time=overview.generated_at;
     $('#fresh').classList.toggle('old',outdated);
     $('#updated').textContent=(outdated?'Stale · ':'Updated ')+stamp(overview.generated_at);
   }
@@ -353,11 +402,12 @@ async function load(refresh=false){
       [o,i]=await Promise.all([read('data/overview.json'),read('data/nexus-priority.json')]);
     }
     if(o.schema!==2||i.schema!==1||!i.records?.length||!o.indicators?.countries||o.generated_at!==i.geo.observed_at)throw Error('Incomplete collection');
+    if(refresh&&Date.parse(o.generated_at)<Date.parse(overview.generated_at))throw Error('Older snapshot');
     const changed=intel?.generated_at!==i.generated_at;
     overview=o;intel=i;tick();
     $('#status').hidden=true;
     if(!refresh)route();
-    showLayer();drawSaved();
+    if(!refresh||changed){showLayer();drawSaved()}
     const fallback=$('#published-snapshot');
     if(fallback)fallback.hidden=true;
     if(refresh){

@@ -57,3 +57,19 @@ export function formatProbability(value){
   if(value>0&&Number((100*value).toFixed(2))===0)return '<0.01%';
   return (100*value).toFixed(2)+'%';
 }
+
+// Compare observed counts only. Missing country rows are not measured zeroes.
+export function compareSnapshots(current,previous){
+  if(!Number.isSafeInteger(current?.unique_indicators)||!Number.isSafeInteger(previous?.unique_indicators)||
+     !(Date.parse(previous.generated_at)<Date.parse(current.generated_at)))return null;
+  const rows=[];
+  for(const [code,count] of Object.entries(current.country_counts||{})){
+    const before=previous.country_counts?.[code];
+    if(/^[A-Z]{2}$/.test(code)&&Number.isSafeInteger(count)&&Number.isSafeInteger(before)&&count!==before)
+      rows.push({code,count,before,delta:count-before});
+  }
+  rows.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)||a.code.localeCompare(b.code));
+  const feeds=new Set([...Object.keys(current.feed_status||{}),...Object.keys(previous.feed_status||{})]);
+  return {delta:current.unique_indicators-previous.unique_indicators,rows,
+    coverageChanged:[...feeds].some(id=>current.feed_status?.[id]!==previous.feed_status?.[id])};
+}
