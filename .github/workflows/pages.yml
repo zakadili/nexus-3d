@@ -30,19 +30,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Verify existing site and tools
+      - name: Check Recovery Lab and existing tools
         run: |
-          node --test tests/*.test.mjs
+          node --test tests/*.test.mjs lab/*.test.cjs
           node scripts/check-site.mjs
           python3 -m unittest discover -s nexus_v2 -p 'test_console_snapshot.py' -v
-      - name: Package public assets and overlay pre-rendered v2
+      - name: Package Recovery Lab and preserve old bookmarks
         run: |
           node scripts/package-site.mjs
           python3 nexus_v2/overlay.py
+          for file in index.html login/index.html lab/index.html lab/desk.js assets/recovery-chart.js; do
+            cmp "$file" ".site-dist/$file"
+          done
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: nexus-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: .site-dist
+      # The upload may finish before the Pages metadata lookup sees it.
+      - name: Allow time for artifact indexing
+        run: sleep 8
       - name: Deploy verified public site
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: nexus-pages-${{ github.run_id }}-${{ github.run_attempt }}
