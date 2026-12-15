@@ -16,7 +16,7 @@ const sample=()=>{
   task('lab','Vale Health','View lab results','Lab lead',false,90,30,'Rehearse a secondary viewer',3,70,20,48,15,[drill('base',104,67,15,true,'LAB-04')])
  ]};
 };
-let doc=P.validate(sample(),today()),example=true,plan,choices=null,dirty=false;
+let doc=P.validate(sample(),today()),example=true,plan,dirty=false;
 const pick=(item,p=plan)=>p.ids.includes(item.id)?'ready':'base';
 const check=(item,route=pick(item))=>P.evaluate(item,route,today());
 const critical=()=>doc.items.filter(t=>t.critical).length;
@@ -29,6 +29,7 @@ const evidence=r=>!r.drill?'Estimate':r.stale?'Retest overdue':'Logged drill';
 const statusText=r=>r.pass?(r.stale?'Retest overdue':r.drill?'Reported pass':'Forecast pass'):r.reason;
 const nextStep=(t,r)=>!r.pass?'Review the gap and retest after changes':!r.drill?'Schedule the first exercise':r.stale?'Repeat the exercise now':'Review by '+r.due;
 function switchView(desk){
+ if(selecting)return endSelection();
  document.body.classList.toggle('planning',desk);
  $('deskTab').classList.toggle('active',desk);$('homeTab').classList.toggle('active',!desk);
  window.scrollTo(0,0);if(!desk)render();else paint();
@@ -95,6 +96,7 @@ function paint(){
    <span class="${r.pass&&!r.stale?'teal':r.pass?'amber':'danger'}">${statusText(r)}<small>${nextStep(t,r)}</small></span><span>›</span></button>`;
  }).join('')+'<p class="footnote"><b class="diamond">◆</b> Critical task &nbsp; · &nbsp; All times in minutes. A dash means blocked or unknown. Select a row to inspect both routes.</p>';
  if($('first'))$('first').onclick=()=>edit();
+ showComparison();
 }
 $('desk').addEventListener('click',ev=>{
  const btn=ev.target.closest('button');
@@ -127,7 +129,7 @@ function settings(){
 }
 function blank(){
  form('New portfolio','<p>This replaces the open portfolio. Save it first from Files. Use aliases only. Each portfolio covers one outage and up to 14 tasks.</p>'+field('scenario','Outage, e.g. primary region offline')+num('budget','Preparation hours',8,0,160),'Start a blank portfolio',(s,n)=>{
-  const fresh=P.validate({version:2,scenario:s('scenario'),budget:n('budget'),items:[]},today());example=false;choices=null;apply(fresh);
+  const fresh=P.validate({version:2,scenario:s('scenario'),budget:n('budget'),items:[]},today());example=false;comparisonSnapshot=null;apply(fresh);
  });
 }
 function edit(t){
@@ -163,8 +165,8 @@ function inspect(t){
  <div class="flex split"><button class="outline" id="editItem">Edit task</button><button class="text danger" id="removeItem">Remove task</button></div>`);
  for(const r of ['base','ready'])$('record'+r).onclick=()=>logDrill(t,r);
  $('editItem').onclick=()=>edit(t);
- $('removeItem').onclick=()=>confirmAction('Remove task?','This also removes its drill history from this tab. The saved file stays unchanged.','Remove this task',()=>{
-  if(choices)choices=choices.filter(id=>id!==t.id);
+ $('removeItem').onclick=()=>confirmAction('Remove task?','This removes its drill history and clears any saved comparison in this tab. The saved file stays unchanged.','Remove this task',()=>{
+  comparisonSnapshot=null;
   apply({...doc,items:doc.items.filter(i=>i!==t)});
  });
 }
@@ -201,18 +203,143 @@ function logDrill(t=doc.items[0],route=pick(t)){
  $('d_route').onchange=refresh;refresh();
 }
 $('exercise').onclick=()=>logDrill();
+// Compare the provider's original selections with a recommendation for the
+// same inputs. Captures contain local aliases only and never leave the device.
+const comparisonModel=globalThis.CompareLab;
+let comparisonSnapshot=null, selecting=false;
+const guidedRoute=()=>location.pathname.replace(/\/index\.html$/,'/').endsWith('/tester/')||new URLSearchParams(location.search).get('test')==='1';
+function endSelection(){
+ selecting=false;
+ document.body.classList.remove('selecting');
+ $('chooser').hidden=true;
+ $('chooser').replaceChildren();
+ $('desk').hidden=false;
+ window.scrollTo(0,0);
+ paint();
+}
 function comparison(){
- const picks=new Set(choices||[]);
- show('Compare my plan',`<p>Choose your team’s original worklist. Compare both forecasts under the same ${doc.budget}-hour limit. Picks stay in this tab only.</p><div id="compareSummary"></div>${doc.items.map(t=>`<label class="choice"><input class="manual" type="checkbox" value="${t.id}" ${picks.has(t.id)?'checked':''}><span><b>${e(t.work)} · ${t.hours} h</b><br>${label(t)}</span></label>`).join('')}<button id="keep" class="cta">Keep this comparison</button>`);
- const redraw=()=>{
-  const ids=[...picks],h=ids.reduce((sum,id)=>sum+byId(id).hours,0);
-  const passing=doc.items.filter(t=>rowResult(t,{ids}));
-  $('compareSummary').innerHTML=`<div class="box"><strong class="${h>doc.budget?'danger':'teal'}">${h} / ${doc.budget} h picked ${h>doc.budget?'· Over budget':''}</strong>
-   <p>Team &nbsp; ${passing.filter(t=>t.critical).length} critical · ${passing.length} total</p><p>NEXUS &nbsp; ${plan.criticalPasses} critical · ${plan.passes} total</p>${differences({ids},plan)}</div>`;
-  $('keep').disabled=h>doc.budget;
+ if(!doc.items.length)return;
+ if($('modal').open)close();
+ selecting=true;
+ document.body.classList.add('selecting','planning');
+ $('desk').hidden=true;
+ $('summary').replaceChildren();$('commitments').replaceChildren();$('comparisonPanel').replaceChildren();
+ const before=comparisonSnapshot,keepOld=before&&comparisonModel.changes(before,doc,today()).compatible;
+ const b=doc.budget,picks=new Set(keepOld?before.ids:[]);
+ $('chooser').hidden=false;
+ const option=t=>{
+  const base=check(t,'base'),ready=check(t,'ready');
+  const times=(v,term)=>`<span class="timePair"><small>${term}</small><b>${pair(v)}</b></span>`;
+  const detail=v=>evidence(v)+(v.drill?' · '+v.drill.date:'')+(v.drill&&!v.drill.completed?' · incomplete':'');
+  return `<label class="proposal"><input type="checkbox" class="manual" value="${t.id}" ${picks.has(t.id)?'checked':''}>
+   <span class="desc"><strong>${e(t.work)}</strong><small>${label(t)}</small>${t.critical?'<span class="criticalTag">Critical</span>':''}</span>
+   <span class="pairGroup">${times({time:t.rto,age:t.rpo},'Limits')}${times(base,'Current')}${times(ready,'Prepared')}</span>
+   <span class="effort">${t.hours} h</span>
+   ${base.drill||ready.drill?`<span class="obsDetail">Current · ${detail(base)} &nbsp; / &nbsp; Prepared · ${detail(ready)}</span>`:''}</label>`;
  };
- document.querySelectorAll('.manual').forEach(el=>el.onchange=()=>{el.checked?picks.add(el.value):picks.delete(el.value);redraw()});
- $('keep').onclick=()=>{choices=[...picks];close()};redraw();
+ $('chooser').innerHTML=`<div class="guideHead"><div class="eyebrow"><span class="marker"></span> ${example?'Fictional exercise':'Local exercise'} &nbsp; / &nbsp; ${e(doc.scenario)}</div>
+  <h1 tabindex="-1" id="startTitle">How would you spend ${b} ${b===1?'hour':'hours'}?</h1>
+  <p>Pick the preparation work your team would fund. You’ll see the NEXUS plan after you choose.</p></div>
+  <a class="skipBudget" id="budgetJump" href="#pickedHours">Review picks</a><div class="guideLayout">
+   <section class="panel pickList"><div class="guideIntro"><h2>Choose your worklist</h2>
+   <p>Each pair shows <b>recovery time / data age</b> in minutes. Both must be within the limits and the task must finish. A dash means blocked or unknown. Logged drills override estimates.</p></div>
+   ${doc.items.map(option).join('')}</section>
+   <aside class="guideAside panel"><div class="eyebrow">Your preparation budget</div>
+    <div id="pickedHours" tabindex="-1" aria-live="polite"></div><div class="guideMeter"><i id="meterValue"></i></div>
+    <div id="pickedList"></div>
+    <label class="noWork"><input id="omitWork" type="checkbox" ${keepOld&&!picks.size?'checked':''}>Keep all current routes without new work</label>
+    ${before?'<p class="priorNote">Comparing again replaces the previous worklist in this tab. The saved file stays unchanged.</p>':''}
+    <button class="cta" id="keep">Compare the plans</button>
+    <button class="text wide" id="cancelPick">${before?'Keep previous comparison':'Open the decision desk'}</button>
+    <button class="text wide" id="openGuide">Open a saved portfolio</button>
+    <p class="fineGuide">This exercise runs in your browser. The planner makes no changes to any system.</p>
+   </aside></div>`;
+ const none=$('omitWork');
+ const redraw=()=>{
+  const selected=doc.items.filter(t=>picks.has(t.id)),h=selected.reduce((sum,t)=>sum+t.hours,0);
+  $('pickedHours').innerHTML=`<strong>${h} <small>/ ${b} h</small></strong><span class="${h>b?'danger':'teal'}">${h>b?(h-b)+' h over budget':(b-h)+' h left'}</span>`;
+  $('meterValue').style.width=Math.min(100,h*100/(b||1))+'%';
+  $('meterValue').style.background=h>b?'var(--orange)':'var(--mint)';
+  $('pickedList').innerHTML=selected.map(t=>`<div>${e(t.work)} <b>${t.hours} h</b></div>`).join('')||`<p>${none.checked?'You’ll compare the current routes with the proposed work.':'Choose an action on the list or keep the current routes.'}</p>`;
+  none.disabled=!!picks.size;
+  $('budgetJump').textContent=h+' / '+b+' h · '+(h>b?'Over budget':'Review picks');
+  $('keep').disabled=h>b||(!picks.size&&!none.checked);
+ };
+ document.querySelectorAll('.manual').forEach(el=>el.onchange=()=>{
+  if(el.checked){picks.add(el.value);none.checked=false}else picks.delete(el.value);
+  redraw();
+ });
+ none.onchange=redraw;
+ $('cancelPick').onclick=endSelection;
+ $('openGuide').onclick=()=>$('openfile').click();
+ $('keep').onclick=()=>{
+  if($('keep').disabled)return;
+  comparisonSnapshot=comparisonModel.capture(doc,[...picks],today());dirty=true;
+  endSelection();$('comparisonTitle').focus({preventScroll:true});
+ };
+ redraw();
+ $('startTitle').focus({preventScroll:true});window.scrollTo(0,0);
+}
+function comparisonFacts(){
+ if(!comparisonSnapshot)return null;
+ const {initial,ids:teamIds,date}=comparisonSnapshot,now=today();
+ const change=comparisonModel.changes(comparisonSnapshot,doc,now);
+ const proposed=P.plan(initial,date);
+ const score=(record,ids,when)=>comparisonModel.score(record,ids,when);
+ const originalTeam=score(initial,teamIds,date),originalNexus=score(initial,proposed.ids,date);
+ const team=change.compatible?score(doc,teamIds,now):originalTeam;
+ const nexus=change.compatible?score(doc,plan.ids,now):originalNexus;
+ return {change,initial,date,originalTeam,originalNexus,team,nexus};
+}
+function outcomeDelta(record,team,nexus){
+ const gained=[],lost=[],criticalLost=[];
+ record.items.forEach((t,i)=>{
+  const was=team.rows[i].result.pass,now=nexus.rows[i].result.pass;
+  if(was===now)return;
+  const name=label(t)+(t.critical?' (critical)':'');
+  if(now)gained.push(name);
+  else {lost.push(name);if(t.critical)criticalLost.push(name)}
+ });
+ return {gained,lost,criticalLost};
+}
+function showComparison(){
+ const host=$('comparisonPanel'),f=comparisonFacts();
+ if(!f){host.innerHTML='';host.hidden=true;return}
+ const {change,team,nexus,initial,date,originalTeam,originalNexus}=f;
+ const record=change.compatible?doc:initial,total=record.items.length,k=record.items.filter(t=>t.critical).length;
+ const {gained,lost,criticalLost}=outcomeDelta(record,team,nexus);
+ const number=(n,t)=>`<strong>${n}<small> / ${t}</small></strong>`;
+ const card=(title,s)=>{
+  const recent=s.rows.filter(row=>row.result.pass&&row.result.drill&&!row.result.stale).length;
+  return `<article class="resultCard"><div class="flex split"><h3>${title}</h3><span class="measure">${s.hours} h</span></div>
+  <div class="comparisonStats"><div>${number(s.criticalPasses,k)}<small>Critical</small></div><div>${number(s.passes,total)}<small>All tasks</small></div><div>${number(recent,total)}<small>Recent passes</small></div></div></article>`;
+ };
+ const names=list=>list.map(x=>`<li>${x}</li>`).join('');
+ const changes=`${criticalLost.length?'<div class="criticalLoss"><b>Critical trade-off</b><p>The suggested plan would lose coverage for '+criticalLost.join(', ')+'. Confirm priorities with the client before switching.</p></div>':''}
+ <div class="changeCols"><div><b class="teal">Gained with NEXUS</b><ul>${names(gained)||'<li>No additional tasks</li>'}</ul></div><div><b class="amber">No longer covered</b><ul>${names(lost)||'<li>No tasks lost</li>'}</ul></div></div>`;
+ const selection=p=>initial.items.filter(t=>p.ids.includes(t.id)).map(t=>e(t.client)+' / '+e(t.work)).join(' · ')||'No additional work';
+ const originalRow=(name,score)=>`<p><b>${name} · ${score.criticalPasses} critical · ${score.passes} total · ${score.hours} h</b><br>${selection(score)}</p>`;
+ const revised=change.compatible&&change.extraDrills;
+ const intent=change.compatible?(revised?'Updated comparison':'Plan comparison'):'Original comparison';
+ const drillEvidence=revised?`<p class="freshDrill">${change.extraDrills} new drill ${change.extraDrills===1?'entry':'entries'}. Your choices are fixed. NEXUS has replanned using the latest drills.</p>`:'';
+ host.hidden=false;
+ host.innerHTML=`<section class="panel reportPanel">
+ <div class="reportHead"><div><div class="eyebrow">${e(initial.scenario)} &nbsp; / &nbsp; ${initial.budget} h limit</div>
+ <h2 tabindex="-1" id="comparisonTitle">${intent}</h2></div><div class="reportButtons"><button id="restartCompare" class="outline">Choose again</button>
+ <button id="removeCompare" class="text">Clear comparison</button></div></div>
+ ${change.compatible?'':`<div class="criticalLoss"><b>Inputs have changed.</b> ${e(change.reason)} These results use the original inputs only. The decision desk below uses the new inputs.</div>`}
+ ${drillEvidence}<div class="comparisonCards">${card('Your plan',team)}${card('NEXUS plan',nexus)}</div>
+ ${changes}
+ <details class="evidenceRows"><summary>Original worklists · ${date}</summary>${originalRow('Your plan',originalTeam)}${originalRow('NEXUS plan',originalNexus)}</details>
+ <div class="resultFoot"><p>Task counts are forecasts. Recent passes require a successful, self-reported drill on the chosen route within 90 days. Save under Files to keep this comparison.</p>
+ <div class="reportButtons">${change.compatible?'<button class="outline" id="reportDrawer">Client review</button><button class="cta" id="drillFromResult">Log a drill</button>':''}</div></div>
+ </section>`;
+ $('restartCompare').onclick=comparison;
+ $('removeCompare').onclick=()=>confirmAction('Clear the comparison?','This removes the original worklists and their evidence from the open portfolio. Current tasks and drills stay in place.','Clear comparison',()=>{comparisonSnapshot=null;dirty=true;paint()});
+ if(change.compatible){
+  $('reportDrawer').onclick=()=>$('clientOut').click();
+  $('drillFromResult').onclick=()=>logDrill();
+ }
 }
 $('compare').onclick=comparison;
 function download(file,body,type){
@@ -220,18 +347,18 @@ function download(file,body,type){
  a.href=u;a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);
 }
 function files(){
- show('Local files',`<p>Save before closing or switching portfolios. The file contains all task details and drill references in plain text. Keep it private. Manual comparison picks and the separate simulator stay in this tab.</p>
+ show('Local files',`<p>Save before closing or switching portfolios. The file contains all task details and drill references in plain text. Keep it private. The file includes any comparison, its original tasks and drill history. Clear the comparison first to omit those originals. The separate simulator stays in this tab.</p>
  <button class="cta" id="saveFile">Save portfolio · JSON</button>
  <button class="outline wideBtn" id="loadFile">Open a saved portfolio</button>
  <button class="outline wideBtn" id="startOver">Start a blank portfolio</button>
  <button class="text wide" id="resetDemo">Restore illustrative portfolio</button>
  <p id="fileError" role="alert" class="danger"></p>`);
  $('saveFile').onclick=()=>{
-  download('NEXUS-'+(example?'sample-':'portfolio-')+today()+'.json',JSON.stringify({example,portfolio:doc},null,2),'application/json');
+  download('NEXUS-'+(example?'sample-':'portfolio-')+today()+'.json',JSON.stringify({example,portfolio:doc,...(comparisonSnapshot?{comparison:comparisonSnapshot}:{})},null,2),'application/json');
   dirty=false;close();paint();
  };
  $('loadFile').onclick=()=>$('openfile').click();$('startOver').onclick=blank;
- $('resetDemo').onclick=()=>confirmAction('Replace portfolio?','Unsaved changes in this tab will be lost.','Restore illustrative portfolio',()=>{doc=sample();choices=null;example=true;dirty=false;paint()});
+ $('resetDemo').onclick=()=>confirmAction('Replace portfolio?','Unsaved changes in this tab will be lost.','Restore illustrative portfolio',()=>{doc=sample();comparisonSnapshot=null;example=true;dirty=false;paint()});
 }
 $('files').onclick=files;
 $('openfile').onchange=async ev=>{
@@ -239,11 +366,17 @@ $('openfile').onchange=async ev=>{
  try{
   if(f.size>1000000)throw new Error('File exceeds the 1 MB limit.');
   const z=JSON.parse(await f.text());
-  if(!z||typeof z.example!=='boolean'||Object.keys(z).length!==2||!Object.hasOwn(z,'portfolio'))throw new Error('Choose a saved NEXUS v2 portfolio.');
+  if(!z||typeof z.example!=='boolean'||Object.keys(z).some(k=>!['example','portfolio','comparison'].includes(k))||!Object.hasOwn(z,'portfolio'))throw new Error('Choose a saved NEXUS v2 portfolio.');
   const clean=P.validate(z.portfolio,today());
-  confirmAction('Replace the open portfolio?',`${e(clean.scenario)} · ${clean.items.length} tasks · ${z.example?'Illustrative data':'Local file'}. Unsaved changes in the open portfolio will be lost.`,'Open portfolio',()=>{doc=clean;choices=null;example=z.example;dirty=false;paint()});
+  const restored=Object.hasOwn(z,'comparison')?comparisonModel.restore(z.comparison,today()):null;
+  confirmAction('Replace the open portfolio?',`${e(clean.scenario)} · ${clean.items.length} tasks · ${z.example?'Illustrative data':'Local file'}. Unsaved changes in the open portfolio will be lost.`,'Open portfolio',()=>{doc=clean;comparisonSnapshot=restored;example=z.example;dirty=false;
+   if(!selecting)paint();
+   else if(restored||!doc.items.length)endSelection();
+   else comparison();
+  });
  }catch(err){
-  if(!$('fileError'))files();
+  if(selecting)show('Cannot open portfolio','<p id="fileError" role="alert" class="danger"></p>');
+  else if(!$('fileError'))files();
   $('fileError').textContent=err instanceof SyntaxError?'Unable to read JSON. Choose a valid saved file.':err.message;
  }
 };
@@ -252,32 +385,44 @@ $('guide').onclick=()=>show('How decisions are made',`<p>This desk runs in your 
 <h3>Two targets and a finished task</h3><p>RTO is the longest acceptable recovery time. RPO is the maximum data loss expressed in minutes before the outage. Time and data age must both be within their limits. An unknown value or incomplete drill fails the check. A forecast assumes completion.</p>
 <h3>Critical work first</h3><p>We check every action combination. ${plan.considered} fit this budget. We maximize critical tasks in target, then total tasks in target, then minimize hours used. Exact ties follow input order. The selected plan can sacrifice a routine task as the budget grows. Confirm priorities with the client.</p>
 <h3>Evidence has a date</h3><p>The latest dated entry on each route wins. On the same day the last entry wins. Older results still inform the model, with a retest warning after 90 days. Only a selected route with a recent successful entry counts as a recent drill pass. This interval is a working assumption. All entries are self-reported and use UTC dates.</p>
-<h3>Review before sharing</h3><p>All files are local. A client review contains only that alias’s tasks, estimates and latest relevant outcomes. It omits free-text drill references and other clients. Review aliases and descriptions for sensitive content. Never forward the full portfolio file.</p>`);
+<h3>Review before sharing</h3><p>All files are local. A client review includes only that alias’s tasks, estimates and latest relevant outcomes. It compares both plans when the inputs still match. It omits free-text drill references and other clients. Review aliases and descriptions for sensitive content. Never forward the full portfolio file.</p>`);
 
 function reviewHTML(client){
  const items=doc.items.filter(t=>t.client===client);
  const n=items.length,h=items.reduce((hours,t)=>hours+(pick(t)==='ready'?t.hours:0),0);
  const total=items.filter(t=>check(t).pass).length,count=items.filter(t=>{const r=check(t);return r.pass&&r.drill&&!r.stale}).length;
+ const facts=comparisonFacts();
+ const teamRows=facts?.change.compatible?items.map(t=>facts.team.rows[doc.items.indexOf(t)]):null;
+ const teamSummary=teamRows?`<br>Team worklist · ${teamRows.filter(row=>row.result.pass).length} of ${n} in target · ${items.reduce((sum,t,i)=>sum+(teamRows[i].route==='ready'?t.hours:0),0)} h of preparation`:'';
+ function taskComparison(t){
+  if(!facts?.change.compatible)return '';
+  const i=doc.items.indexOf(t);
+  const a=facts.team.rows[i],b=facts.nexus.rows[i];
+  const outcome=row=>routeName(row.route)+' · '+statusText(row.result);
+  const lost=t.critical&&a.result.pass&&!b.result.pass;
+  return `<p><b>Team worklist</b> &nbsp; ${outcome(a)}<br><b>NEXUS plan</b> &nbsp; ${outcome(b)}</p>
+  ${lost?'<aside><b>Critical trade-off.</b> Only the team worklist meets both limits for this task. Review the proposed change with the owner.</aside>':''}`;
+ }
  function values(t,path){
   const r=check(t,path);
-  return `<tr><td>${routeName(path)}${pick(t)===path?' • Selected':''}</td><td>${pair(t[path])}</td><td>${r.drill?pair(r)+' · '+r.drill.date:'No entry'}</td><td>${statusText(r)}</td></tr>`;
+  return `<tr><td>${routeName(path)}${pick(t)===path?' • NEXUS':''}</td><td>${pair(t[path])}</td><td>${r.drill?pair(r)+' · '+r.drill.date:'No entry'}</td><td>${statusText(r)}</td></tr>`;
  }
  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>NEXUS | Client review</title>
- <style>*{box-sizing:border-box}body{max-width:980px;margin:auto;padding:5%;font:15px/1.5 system-ui,sans-serif;color:#142841;overflow-wrap:anywhere}header{color:#00634c;border-bottom:2px solid;padding-bottom:12px;letter-spacing:1.6px;font:13px monospace}h1{font-size:36px;margin:18px 0 0;letter-spacing:-.04em}h2{font-size:19px;margin:0}section{border-top:1px solid #acb9bf;padding:18px 0;break-inside:avoid}p{margin:8px 0 14px}small{font-size:13px;color:#425673}article{padding:14px 18px;background:#e4f6f1;border-left:4px solid #008768;margin:15px 0;color:#004e42}table{width:100%;font-size:13px;text-align:left;border-collapse:collapse;table-layout:fixed}td,th{padding:6px;border-bottom:1px solid #dfe7ed}footer{margin-top:13px;font-size:12px;color:#435568}@page{size:A4;margin:15mm}@media print{body{padding:0;font-size:10pt}h1{font-size:23pt}table,small{font-size:9pt}section{padding:11px 0}article{margin:10px 0}footer{font-size:9pt}}@media(max-width:480px){table{font-size:11px}td,th{padding:3px}}</style>
+ <style>*{box-sizing:border-box}body{max-width:980px;margin:auto;padding:5%;font:15px/1.5 system-ui,sans-serif;color:#142841;overflow-wrap:anywhere}header{color:#00634c;border-bottom:2px solid;padding-bottom:12px;letter-spacing:1.6px;font:13px monospace}h1{font-size:36px;margin:18px 0 0;letter-spacing:-.04em}h2{font-size:19px;margin:0}section{border-top:1px solid #acb9bf;padding:18px 0;break-inside:avoid}p{margin:8px 0 14px}small{font-size:13px;color:#425673}aside{border-left:4px solid #c24516;padding:8px 12px;color:#91350e}article{padding:14px 18px;background:#e4f6f1;border-left:4px solid #008768;margin:15px 0;color:#004e42}table{width:100%;font-size:13px;text-align:left;border-collapse:collapse;table-layout:fixed}td,th{padding:6px;border-bottom:1px solid #dfe7ed}footer{margin-top:13px;font-size:12px;color:#435568}@page{size:A4;margin:15mm}@media print{body{padding:0;font-size:10pt}h1{font-size:23pt}table,small{font-size:9pt}section{padding:9px 0}p{margin:6px 0 8px}article{margin:8px 0;padding:10px 13px}body{line-height:1.4}h1{margin-top:11px}footer{font-size:9pt;margin-top:8px}}@media(max-width:480px){table{font-size:11px}td,th{padding:3px}}</style>
  <header>NEXUS &nbsp; / &nbsp; RECOVERY LAB &nbsp; • &nbsp; ${today()} &nbsp; • &nbsp; ${example?'FICTIONAL EXERCISE':'PRIVATE PLANNING REVIEW'}</header>
- <h1>${e(client)}</h1><p>${e(doc.scenario)} · Selected actions require ${h} preparation hours.</p>
- <article><b>${total} of ${n} tasks meet both targets in the model.</b> &nbsp; ${count} of ${n} have a recent, self-reported pass on the selected route.</article>
+ <h1>${e(client)}</h1><p>${e(doc.scenario)} · ${n} ${n===1?'task':'tasks'} under review</p>
+ <article><b>NEXUS plan · ${total} of ${n} in target · ${h} h of preparation</b>${teamSummary}<br>Recent self-reported drill passes on the NEXUS routes · ${count} of ${n}</article>
  <p>Each pair shows elapsed time / data age, in minutes. A dash indicates a blocked task or unknown data age. The latest drill overrides the estimate for that route.</p>
  ${items.map(t=>{const r=check(t);return `<section><h2>${e(t.task)} ${t.critical?' · Critical':''}</h2><p>Owner &nbsp; ${e(t.owner)} &nbsp; / &nbsp; Recovery deadline ${t.rto}m &nbsp; / &nbsp; Data age limit ${t.rpo}m</p>
  <table><tr><th>Route</th><th>Forecast</th><th>Latest drill</th><th>Outcome</th></tr>${values(t,'base')}${values(t,'ready')}</table>
  <p><b>${pick(t)==='ready'?'Proposed work':r.pass?'Optional work':'Unfunded option'}</b> &nbsp; ${e(t.work)} · ${t.hours} h</p>
- <small>${nextStep(t,r)}. ${r.stale?'The entry is over 90 days old. ':''}${!r.pass&&!check(t,'ready').pass?'Neither route meets the targets. Review alternatives with the owner.':''}</small></section>`}).join('')}
+ <small>${nextStep(t,r)}. ${r.stale?'The entry is over 90 days old. ':''}${!r.pass&&!check(t,'ready').pass?'Neither route meets the targets. Review alternatives with the owner.':''}</small>${taskComparison(t)}</section>`}).join('')}
  <footer>All results are estimates or self-reported exercises. A completed task must meet both limits. Recent means no more than 90 days old. The model assumes independent work. No live checks, service guarantees or compliance certification. Review the proposed work with the owner before acting.</footer></html>`;
 }
 $('clientOut').onclick=()=>{
  const list=clients();
- form('Client review',`<p>Download a printable report for one client alias. Other rows, portfolio totals and drill references are omitted. Check all remaining free text before sharing.</p>${select('alias','Client alias',list.map((c,i)=>[String(i),e(c)]),'0')}<p class="dim">Open the downloaded HTML and use Print to save a PDF. No message is sent.</p>`,'Download client review',(s,n)=>{download('NEXUS-client-review-'+today()+'.html',reviewHTML(list[n('alias')]),'text/html;charset=utf-8');close()});
+ form('Client review',`<p>Download a printable report for one client alias. Other rows, portfolio totals and drill references are omitted. ${comparisonSnapshot?(comparisonFacts().change.compatible?'Includes both plans for this client.':'The original comparison is omitted because the inputs changed.'):''} Check all remaining free text before sharing.</p>${select('alias','Client alias',list.map((c,i)=>[String(i),e(c)]),'0')}<p class="dim">Open the downloaded HTML and use Print to save a PDF. No message is sent.</p>`,'Download client review',(s,n)=>{download('NEXUS-client-review-'+today()+'.html',reviewHTML(list[n('alias')]),'text/html;charset=utf-8');close()});
 };
 window.nexusUnsaved=()=>dirty;
-paint();
+if(guidedRoute())comparison();else paint();
 })();

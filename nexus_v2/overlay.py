@@ -31,6 +31,14 @@ for asset in (root / "lab").iterdir():
     if asset.suffix in (".js", ".css"):
         shutil.copyfile(asset, dist / "lab" / asset.name)
 
+for route in ("lab", "tester"):
+    shell = dist / route / "index.html"
+    if 'id="chooser"' not in shell.read_text(encoding="utf-8"):
+        raise RuntimeError(f"Missing comparison UI in {route}")
+    for script in ("pilot.js", "review.js", "desk.js"):
+        if (dist / "lab" / script).read_bytes() != (root / "lab" / script).read_bytes():
+            raise RuntimeError(f"Incorrect lab script in Pages build: {script}")
+
 for path in sorted(routes):
     page = dist / path
     if not page.resolve().is_relative_to(dist.resolve()):

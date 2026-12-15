@@ -10,7 +10,9 @@ for(const file of await readdir(root)){
  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);
  if(new Set(ids).size!==ids.length)failures.push(file+': duplicate element IDs');
  for(const match of html.matchAll(/(?:href|src)="(\.\/[^"?#]+)(?:[^\"]*)"/g)){
-  try{await stat(resolve(dirname(resolve(root,file)),match[1]))}catch{failures.push(file+': missing '+match[1])}
+  // The Pages overlay builds the guided tester from the shared lab shell.
+  const source=match[1]==='./tester/'?'./lab/index.html':match[1];
+  try{await stat(resolve(dirname(resolve(root,file)),source))}catch{failures.push(file+': missing '+match[1])}
  }
  if(file!=='xray.html')for(const tag of ['Content-Security-Policy','name="description"','rel="canonical"','og:image','id="main"','site-header'])if(!html.includes(tag))failures.push(file+': missing '+tag);
  if(/<script(?![^>]*src=)[^>]*>\s*\S/.test(html))failures.push(file+': inline executable script');

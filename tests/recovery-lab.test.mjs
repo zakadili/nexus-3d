@@ -11,6 +11,10 @@ test('home, company login and local tester are real pages', async()=>{
  }
  assert.match(home,/href="\.\/lab\/"/);
  assert.match(home,/href="\.\/login\/"/);
+ assert.match(home,/href="\.\/tester\/"/);
+ assert.match(login,/href="\.\.\/tester\/"/);
+ assert.match(lab,/id="chooser"/);
+ assert.match(lab,/id="comparisonPanel"/);
  assert.match(home,/data-hours="9"/);
  assert.match(login,/href="https:\/\/nexus-sentinel\.breezyfreesia6\.chatgpt\.site\/signin-with-chatgpt\?return_to=%2Faccount" target="_top"/);
  assert.match(lab,/Decision desk/);
@@ -18,6 +22,6 @@ test('home, company login and local tester are real pages', async()=>{
  assert.match(lab,/href="\.\.\/login\/"/);
  assert.match(lab,/connect-src 'none'/);
  const files=[...lab.matchAll(/<script src="\.\.\/lab\/([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual(files,['engine.js','robust.js','app.js','pilot.js','desk.js','hosted.js']);
+ assert.deepEqual(files,['engine.js','robust.js','app.js','pilot.js','review.js','desk.js','hosted.js']);
  for(const file of files)assert.doesNotMatch(await load('lab/'+file),/fetch\(|sendBeacon|XMLHttpRequest|recovery_testers|localStorage/);
 });

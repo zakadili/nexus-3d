@@ -22,6 +22,7 @@
   <button class="outline simOnly" id="export" aria-label="Export plan"><i data-i="out"></i> <span>Export plan</span></button>
 </div></header>
 <noscript>Enable JavaScript to run Recovery Lab in your browser.</noscript>
+<section class="shell" id="chooser" aria-labelledby="startTitle" hidden></section>
 <main id="desk" class="shell deskOnly">
 <div class="hero flex">
  <div><div class="eyebrow"><span class="marker"></span>Recovery Lab 02 &nbsp; / &nbsp; Local tester</div>
@@ -29,6 +30,7 @@
  <p id="subtitle"></p></div>
  <div class="flex quick"><button id="clientOut" class="outline">Client review</button><button id="addTask" class="cta"><i data-i="plus"></i>Add task</button></div>
 </div>
+<div id="comparisonPanel" hidden></div>
 <div id="summary"></div>
 <section class="panel board">
  <div class="flex split boardhead"><div><h2>Service commitments <span class="pill" id="size"></span></h2><p>Each route must meet the time and data targets. A recorded failure overrides the estimate.</p></div><div class="flex options"><button id="compare" class="outline">Compare my plan</button><button id="exercise" class="outline">Log a drill</button></div></div>
@@ -81,6 +83,7 @@
 <script src="../lab/robust.js"></script>
 <script src="../lab/app.js"></script>
 <script src="../lab/pilot.js"></script>
+<script src="../lab/review.js"></script>
 <script src="../lab/desk.js"></script>
 <script src="../lab/hosted.js"></script>
 </body></html>
