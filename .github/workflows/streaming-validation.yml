@@ -13,6 +13,10 @@ on:
       - 'live-signals.css'
       - 'tests/live-signals.test.mjs'
       - 'index.html'
+      - 'archive/sentinel/index.html'
+      - 'lab/**'
+      - 'login/index.html'
+      - 'tests/recovery-lab.test.mjs'
       - '.github/workflows/streaming-validation.yml'
   pull_request:
     paths:
@@ -27,6 +31,10 @@ on:
       - 'live-signals.css'
       - 'tests/live-signals.test.mjs'
       - 'index.html'
+      - 'archive/sentinel/index.html'
+      - 'lab/**'
+      - 'login/index.html'
+      - 'tests/recovery-lab.test.mjs'
       - '.github/workflows/streaming-validation.yml'
 jobs:
   syntax:
@@ -54,18 +62,19 @@ jobs:
           node --check live-signals-core.mjs
           node --check radar-plus.js
           node --test tests/live-signals.test.mjs
-      - name: Check executive homepage and retained live collector integration
+      - name: Check Recovery Lab, sign-in and tester
+        run: node --test tests/recovery-lab.test.mjs lab/*.test.cjs
+      - name: Check archived dashboard and retained live collector integration
         run: |
-          # The executive homepage is snapshot-backed; do not reintroduce the
-          # old realtime-radar widgets or imply that public feeds are attacks.
-          grep -q 'collaborator-demo.js' index.html
-          grep -q 'collaborator-demo.css' index.html
+          # The original snapshot dashboard remains available in the source archive.
+          grep -q 'collaborator-demo.js' archive/sentinel/index.html
+          grep -q 'collaborator-demo.css' archive/sentinel/index.html
           grep -q 'enterprise-v2-intelligence.mjs' collaborator-demo.js
           grep -q 'data/overview.json' collaborator-demo.js
-          grep -q 'id="metric-ips"' index.html
-          grep -q 'id="priority-list"' index.html
-          grep -q 'id="world-map"' index.html
-          grep -q 'id="source-list"' index.html
+          grep -q 'id="metric-ips"' archive/sentinel/index.html
+          grep -q 'id="priority-list"' archive/sentinel/index.html
+          grep -q 'id="world-map"' archive/sentinel/index.html
+          grep -q 'id="source-list"' archive/sentinel/index.html
           # The separate streaming frontend modules must still remain wired
           # together for future authorized live integrations.
           grep -q 'stream-adapter.js' live-loader.js
@@ -95,4 +104,3 @@ jobs:
         env:
           POSTGRES_PASSWORD: ci_not_real
         run: docker compose down
-
