@@ -1,28 +1,42 @@
-"""Publish the NEXUS Recovery Lab entry point at all previous Pages URLs.
+"""Release the interactive GitHub Pages app and preserve older bookmarks.
 
-The authenticated application and all tester profiles live on Sites. Never
-copy user input, query parameters, authentication state or tester files into
-this static deployment. The legacy sources stay in the repository.
+Sign-in transfers to the existing company service. No account data or
+credentials are built into the public application.
 """
+import shutil
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 dist = root / ".site-dist"
 target = "https://nexus-sentinel.breezyfreesia6.chatgpt.site/"
 routes = {Path(p) for p in (
-    "index.html", "404.html", "pilot/index.html", "report/index.html",
+    "404.html", "pilot/index.html", "report/index.html",
     "sentinel/index.html", "collaborator-demo.html", "login/index.html",
     "lab/index.html", "account/index.html", "privacy/index.html",
 )}
 for tree in (dist, root / "public-v2", root / "console"):
     routes.update(p.relative_to(tree) for p in tree.rglob("*.html") if p.is_file())
 
+# Keep the real homepage, login and local tester on every rebuild.
+live = {Path(p) for p in ("index.html", "login/index.html", "lab/index.html", "tester/index.html")}
+routes.difference_update(live)
+for page in live:
+    source = Path("lab/index.html") if page.parts[0] == "tester" else page
+    (dist / page).parent.mkdir(exist_ok=True, parents=True)
+    shutil.copyfile(root / source, dist / page)
+    html = (dist / page).read_text(encoding="utf-8")
+    if 'http-equiv="refresh"' in html or 'Recovery Lab' not in html:
+        raise RuntimeError(f"Invalid Recovery Lab page at {page}")
+for asset in (root / "lab").iterdir():
+    if asset.suffix in (".js", ".css"):
+        shutil.copyfile(asset, dist / "lab" / asset.name)
+
 for path in sorted(routes):
     page = dist / path
     if not page.resolve().is_relative_to(dist.resolve()):
         raise RuntimeError("Invalid Pages path")
     destination = target
-    if path.as_posix() in ("login/index.html", "account/index.html", "lab/index.html"):
+    if path.as_posix() == "account/index.html":
         destination += "login"
     elif path.as_posix() == "privacy/index.html":
         destination += "privacy"

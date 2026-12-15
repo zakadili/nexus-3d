@@ -1,0 +1,16 @@
+.memberlink{margin-left:auto;color:var(--mint);font-size:.9rem;white-space:nowrap;line-height:2;text-underline-offset:4px;text-decoration:underline}
+.badge{margin-left:18px}
+.top .nav{margin-left:clamp(16px,3vw,60px);gap:clamp(12px,2vw,28px)}
+.tab{white-space:nowrap}
+body{font-size:1rem}
+.footnote,.strip,.taskline small,.funds small,.trade p,.kpis p,.dim,small,.client .count{font-size:.8125rem}
+.taskline,.funds button,.text,.outline,.r,.pill,.boardhead p{font-size:.875rem}
+.taskline>span:nth-child(n+2):nth-child(-n+4),.eyebrow,.colHead,.colHead span,.colHead span:first-child,.legendD,.chartD,.legend{font-size:.75rem}
+select:not(#scenario){appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' stroke='%23ceddef' stroke-width='2' fill='none'/%3E%3C/svg%3E")!important;background-position:right 12px center!important;background-repeat:no-repeat!important;background-size:16px!important;padding-right:38px!important}
+.funds{max-height:264px}
+@media(max-width:1110px){body:not(.planning) .top,.planning .top{height:auto;flex-wrap:wrap;padding-top:12px}.top .nav,body:not(.planning) .top .nav{order:6;height:45px;margin:0;width:100%;justify-content:space-between;gap:4px;overflow:auto}}
+@media(max-width:740px){.top .badge{margin-left:4px;font-size:.75rem;max-width:106px}.top .badge span{display:none}.top .brand{font-size:.875rem}.top .brand svg{width:20px}.taskline>span,.taskline small,.kpis p,.strip,.trade p,.legendD{font-size:.75rem}.r,.r .mono,.r.head,.client .count,.tab{font-size:.75rem}.top .outline{font-size:.8125rem}.top .nav{gap:12px}.client .clabel{white-space:normal}}
+@media(max-width:460px){.top .badge{display:none}.top .brand{font-size:1rem}.top .nav .tab{font-size:.8125rem!important}.top .nav{gap:12px!important}.top .nav .tab:last-child{padding-right:7px}.chartD{font-size:.6875rem}.taskline>span:nth-child(3){display:none}.r input{width:39px}.r{gap:3px}.client .count{font-size:.625rem}}
+
+@media(max-width:520px){.top .memberlink{font-size:.8125rem}.top .badge{display:none}.top .brand{gap:4px;font-size:.925rem}.top .brand svg{width:20px}.top .outline{padding-inline:7px}.top{gap:5px}}
+@media(max-width:360px){.top .outline i{display:none}.top .outline#export i{display:inline-flex}}

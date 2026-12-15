@@ -4,8 +4,8 @@ import {readFile} from 'node:fs/promises';
 
 const load = name => readFile(new URL('../'+name,import.meta.url),'utf8');
 
-test('NEXUS homepage has evidence-first real-data panels and no synthetic KPIs',async()=>{
-  const html=await load('index.html');
+test('archived NEXUS homepage has evidence-first real-data panels and no synthetic KPIs',async()=>{
+  const html=await load('archive/sentinel/index.html');
   for(const id of ['metric-ips','metric-kev','metric-sources','metric-age','priority-list','source-gauge',
                     'history-chart','world-map','cve-table','source-list','provenance-time'])
     assert.ok(html.includes('id="'+id+'"'),id+' must be visible');
@@ -17,8 +17,8 @@ test('NEXUS homepage has evidence-first real-data panels and no synthetic KPIs',
   assert.match(html,/aria-label="Primary navigation"/);
 });
 
-test('homepage is same-origin, script-external and does not connect to the demo VPS',async()=>{
-  const html=await load('index.html');
+test('archived homepage is same-origin, script-external and does not connect to the demo VPS',async()=>{
+  const html=await load('archive/sentinel/index.html');
   const js=await load('collaborator-demo.js');
   assert.match(html,/connect-src 'self'/);
   assert.match(html,/src="\.\/collaborator-demo.js"/);
@@ -38,8 +38,8 @@ test('fictional workspace uses reserved example.test names and workflow is non-d
   assert.doesNotMatch(js,/fetch\([^\n]*sampleAssets|POST.*\/scan/);
 });
 
-test('the executive dashboard is the canonical main page and legacy demo redirects',async()=>{
-  const index=await load('index.html');
+test('archived executive dashboard retains its historical metadata and legacy demo redirects',async()=>{
+  const index=await load('archive/sentinel/index.html');
   const oldDemo=await load('collaborator-demo.html');
   assert.match(index,/rel="canonical" href="https:\/\/zakadili.github.io\/nexus-3d\/"/);
   assert.match(index,/<title>NEXUS SENTINEL — Executive Cyber Intelligence<\/title>/);

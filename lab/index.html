@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>NEXUS • Recovery Lab 2</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<link rel="canonical" href="https://zakadili.github.io/nexus-3d/lab/">
+<link rel="stylesheet" href="../lab/style.css">
+<link rel="stylesheet" href="../lab/desk.css">
+<link rel="stylesheet" href="../lab/hosted.css">
+</head>
+<body class="planning">
+<header><div class="shell flex top">
+  <a class="brand flex" href="../" aria-label="NEXUS home"><svg width="32" height="28" viewBox="0 0 32 28" aria-hidden="true"><path fill="#79ecc8" d="M0 25 8 3h7l-4 11-4 11zm10-9 4-10 8 8-4 10zm10 8 8-21h4l-7 21z"/></svg>NEXUS</a>
+  <div class="nav flex"><button class="tab active" id="deskTab">Decision desk</button><button class="tab" id="homeTab">Simulator</button><button class="tab simOnly" id="stress">Stress test</button><button class="tab simOnly" id="logTab">Drill log <span id="logCount">0</span></button><button class="tab simOnly" id="how">Method</button><button class="tab deskOnly" id="guide">Method</button></div>
+  <a class="memberlink" href="../login/">Company sign in</a>
+  <div class="badge simOnly"><span></span>Illustrative data</div>
+  <div class="badge deskOnly" id="deskState"></div>
+  <button class="outline deskOnly" id="files"><i data-i="out"></i>Files</button>
+  <button class="outline simOnly" id="export" aria-label="Export plan"><i data-i="out"></i> <span>Export plan</span></button>
+</div></header>
+<noscript>Enable JavaScript to run Recovery Lab in your browser.</noscript>
+<main id="desk" class="shell deskOnly">
+<div class="hero flex">
+ <div><div class="eyebrow"><span class="marker"></span>Recovery Lab 02 &nbsp; / &nbsp; Local tester</div>
+ <h1>Which work comes first?</h1>
+ <p id="subtitle"></p></div>
+ <div class="flex quick"><button id="clientOut" class="outline">Client review</button><button id="addTask" class="cta"><i data-i="plus"></i>Add task</button></div>
+</div>
+<div id="summary"></div>
+<section class="panel board">
+ <div class="flex split boardhead"><div><h2>Service commitments <span class="pill" id="size"></span></h2><p>Each route must meet the time and data targets. A recorded failure overrides the estimate.</p></div><div class="flex options"><button id="compare" class="outline">Compare my plan</button><button id="exercise" class="outline">Log a drill</button></div></div>
+ <div id="commitments"></div>
+</section>
+<div class="flex split deskfoot"><p>Use fictional data or aliases. Save a local copy under Files before leaving. <a class="teal" href="../login/">Sign in for company feedback</a>.</p><button class="text" id="newDesk">Start a blank portfolio</button></div>
+</main>
+<input type="file" id="openfile" hidden accept=".json,application/json">
+<main id="home" class="shell simOnly">
+<div class="hero flex">
+ <div><div class="eyebrow"><span class="marker"></span>Recovery lab &nbsp;/&nbsp; Portfolio 01</div><h1>What recovers in time?</h1>
+ <p>Rehearse a shared outage across six clients. Decide where to spend your next engineering hours.</p></div>
+ <div class="scenario"><label for="scenario">Outage scenario</label><div class="drop"><i id="sicon" data-i="identity"></i><select id="scenario"><option value="identity">Shared sign-in outage</option><option value="cloud">Cloud region outage</option><option value="backup">Backup control outage</option></select><i data-i="down"></i></div></div>
+</div>
+<div class="grid">
+ <section class="atlas panel">
+  <div class="maphead flex"><h2><i data-i="orbit"></i>Client impact</h2><div class="seg" role="group" aria-label="Plan view"><button id="now" aria-pressed="true">Current</button><button id="proposed" aria-pressed="false">Optimized</button></div></div>
+  <div class="map" id="network">
+    <svg id="paths" viewBox="0 0 900 520" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div id="center"><div class="core"><svg id="core" viewBox="0 0 180 180" aria-hidden="true"></svg><i data-i="identity" id="centericon"></i></div>
+    <div class="caption"><div id="dep">Shared identity</div><small>OFFLINE</small></div></div>
+    <div id="clients"></div>
+  </div>
+  <div class="legend flex"><div><b class="good"></b>On time</div><div><b class="late"></b>Late</div><div><b class="bad"></b>Blocked</div><small>Select any client for details</small></div>
+ </section>
+ <aside class="panel plan">
+  <div class="flex split"><div class="eyebrow" id="label">Current plan</div><button id="reset" class="text"><i data-i="reset"></i>Reset</button></div>
+  <div aria-live="polite" id="metric"></div>
+  <div class="marks" id="bars"></div>
+  <p id="assessment"></p>
+  <div class="budget">
+    <div class="flex split"><label for="hours">Preparation budget</label><output id="out" for="hours"></output></div>
+    <input id="hours" type="range" min="0" max="24" step="1" value="8">
+    <div class="flex split scale"><span>0 h</span><span>12 h</span><span>24 h</span></div>
+  </div>
+  <div id="proposals"></div>
+  <div class="bottom"><button class="cta" id="solve"></button>
+  <button id="own" class="text wide">Build a custom plan</button></div>
+ </aside>
+</div>
+<section class="panel lower">
+ <div class="flex split"><h2>Workflow deadlines <span>12</span></h2><button class="text" id="record"><i data-i="plus"></i>Log a drill</button></div>
+ <p>Change a deadline to recalculate the plan. Recovery times are estimates unless marked as drill observations.</p>
+ <div id="rows"></div>
+</section>
+</main>
+<footer class="shell flex split simOnly"><span>Simulator · Fictional clients · Independent from the Decision desk</span><button class="text" id="erase">Clear exercise data</button></footer>
+<dialog id="modal" aria-labelledby="modalHeading"><div id="inside"></div></dialog>
+<script src="../lab/engine.js"></script>
+<script src="../lab/robust.js"></script>
+<script src="../lab/app.js"></script>
+<script src="../lab/pilot.js"></script>
+<script src="../lab/desk.js"></script>
+<script src="../lab/hosted.js"></script>
+</body></html>
