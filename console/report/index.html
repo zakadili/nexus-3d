@@ -28,6 +28,7 @@
       <div>
         <h1>Patch briefing</h1>
         <p>Turn public exploitation data into a review list for your team.</p>
+        <a class="link managed" href="../sentinel/">Want the PDF prepared every Monday? See the US$99/month pilot</a>
       </div>
       <button id="print" class="primary" disabled><svg aria-hidden="true"><use href="../ui/icons.svg#download"/></svg>Print / Save PDF</button>
     </div>
@@ -63,6 +64,10 @@
         </div>
         <ul class="chips" id="chosen"></ul>
         <button id="choose"><svg aria-hidden="true"><use href="../ui/icons.svg#plus"/></svg>Choose products</button>
+        <label for="review">Analyst note (optional)</label>
+        <textarea id="review" rows="4" maxlength="700" autocomplete="off" placeholder="Decision, owner and next check"></textarea>
+        <p class="note">Appears in the PDF. Add this last. Changing the scope clears the note and saving a profile excludes it.</p>
+        <label class="lookback" for="backlog"><input type="checkbox" id="backlog">Include earlier matches from the last 30 days</label>
         <button id="save">Save client profile</button>
         <p class="note">Saved on this browser only. Anyone using this browser profile can see your saved clients. Use aliases on shared devices.</p>
         <div id="feedback" role="status"></div>

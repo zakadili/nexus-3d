@@ -36,6 +36,12 @@ function row(r) {
 function render() {
   const p = getSelection();
   const data = briefing(snapshot, p);
+  const review = $('#review').value.trim();
+  const backlog = $('#backlog');
+  backlog.disabled = p.days !== 7;
+  if (backlog.disabled) backlog.checked = false;
+  const earlier = backlog.checked ? briefing(snapshot,{...p,days:30}).rows
+    .filter(r => r.added < data.since) : [];
   const {rows, since, through, missing, ransomware, total} = data;
   const stale = Math.abs(Date.now() - Date.parse(snapshot.generated_at)) > 12 * 3600000;
   const oldEpss = Math.abs(Date.now() - Date.parse(snapshot.epss_date)) > 72 * 3600000;
@@ -58,6 +64,7 @@ function render() {
       <p>${esc(summary(data))}</p>
       ${missing.length ? '<p class="warning">Outside the current catalog · ' + missing.map(label).join(', ') + '</p>' : ''}
     </section>
+    ${review ? `<section><h3>Analyst note</h3><p class="analyst">${esc(review)}</p></section>` : ''}
     ${rows.length ? `
       <section>
         <h3>Review queue</h3>
@@ -70,6 +77,15 @@ function render() {
       <section class="next">
         <h3>Recommended actions</h3>
         <p>Compare installed versions with vendor advisories. For affected systems, assign an owner and test the recommended fix or mitigation. Verify the change and record the result.</p>
+      </section>` : ''}
+    ${backlog.checked ? `
+      <section>
+        <h3>Earlier matches in the past 30 days</h3>
+        <p>These are outside the seven-day totals above. Check open tickets for each product.</p>
+        ${earlier.length ? `<table>
+          <caption>Added before ${date(since)} · ${earlier.length} earlier matches</caption>
+          <thead><tr><th scope="col">CVE &amp; product</th><th scope="col">Added</th><th scope="col">Priority</th><th scope="col">EPSS</th><th scope="col">Ransomware</th></tr></thead>
+          <tbody>${earlier.map(row).join('')}</tbody></table>` : '<p>No earlier matches in this window.</p>'}
       </section>` : ''}
     <section class="method">
       <h3>Scope &amp; evidence</h3>
@@ -88,6 +104,8 @@ function productControls() {
 }
 
 function loadSelection(p) {
+  $('#review').value = '';
+  $('#backlog').checked = false;
   $('#org').value = p.organization;
   $('#client').value = p.client;
   $('#period').value = String(p.days);
@@ -96,6 +114,7 @@ function loadSelection(p) {
 }
 
 function edit() {
+  $('#review').value = '';
   $('#profiles').value = '';
   $('#delete').disabled = true;
   say('');
@@ -163,6 +182,7 @@ function events() {
     persist(profiles.filter((_,i) => i !== index),-1,'Profile deleted. This report is still open.');
   };
   $('#save').onclick = saveProfile;
+  $('#review').oninput = $('#backlog').onchange = render;
   $('#print').onclick = () => window.print();
   $('#org').oninput = $('#client').oninput = $('#period').onchange = () => { edit(); render(); };
   $('#reset').onclick = () => {

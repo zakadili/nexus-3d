@@ -18,6 +18,10 @@ Bookmark any row to follow that vendor and product. Choose **Needs review** to s
 
 ## Patch briefings and alerts
 
+[Preview the managed Monday PDF](https://zakadili.github.io/nexus-3d/sentinel/) for a single client and up to 10 public software products. The US$99/month pilot is subject to agreement. Prepare an inquiry locally and review the sample before sharing. The preview does not submit data, subscribe anyone or collect a payment.
+
+The free report builder supports an optional analyst note and an earlier-matches section for the seven-day view. Add the note after choosing a client and products. Scope changes clear it. It appears in the printed PDF and stays out of saved profiles.
+
 [Create a patch briefing](https://zakadili.github.io/nexus-3d/report/) using recent public data or [start from your watchlist](https://zakadili.github.io/nexus-3d/report/?scope=watchlist). Choose products, set a date window and print a PDF. Named profiles stay in browser storage, so use client aliases on a private device. Reports indicate which products merit review. Always verify affected versions independently.
 
 The [optional delivery tool](alerts/README.md) runs privately on a separate operator host. It supports consented email and Telegram delivery, duplicate suppression and optional local AI selection of evidence-backed highlights. Default previews are offline. GitHub Pages sends no notifications.

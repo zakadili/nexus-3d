@@ -140,3 +140,9 @@ tbody a{font:12px var(--mono)}
   thead{display:table-header-group}
   a:focus-visible{outline:0}
 }
+
+.managed{font-size:14px;margin-top:6px}
+#review{display:block;width:100%;font:inherit;resize:vertical;min-height:84px;background:#0d192a;border:1px solid #2b3d56;color:inherit;border-radius:8px;padding:10px}
+aside .lookback{display:flex;gap:8px;align-items:flex-start}
+#backlog{width:16px;height:16px;flex-shrink:0;margin:2px 0;accent-color:var(--blue)}
+.analyst{white-space:pre-wrap;overflow-wrap:anywhere}

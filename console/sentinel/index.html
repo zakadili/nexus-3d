@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070e18">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <title>NEXUS Sentinel | Monday patch reports for managed IT providers</title>
+  <meta name="description" content="Preview a weekly client patch brief from CISA KEV and FIRST EPSS. Explore a manually prepared Monday PDF for one client and up to 10 products at US$99/month.">
+  <link rel="canonical" href="https://zakadili.github.io/nexus-3d/sentinel/">
+  <link rel="icon" href="../ui/mark.svg">
+  <link rel="stylesheet" href="sentinel.css">
+  <script type="module" src="sentinel.mjs"></script>
+</head>
+<body>
+  <header><nav class="wrap" aria-label="Primary">
+    <a class="brand" href="../"><img src="../ui/mark.svg" alt="" width="34" height="32">NEXUS <b>Sentinel</b></a>
+    <a href="../report/">Free report builder</a>
+  </nav></header>
+  <main class="wrap">
+    <section class="lead">
+      <div class="offer">
+        <p class="label">For managed IT providers</p>
+        <h1>Monday’s patch brief,<br>ready for your <em>client.</em></h1>
+        <p>We review the public advisories for the software you support, flag older items worth revisiting and email a PDF your team can use in the Monday meeting.</p>
+        <div class="price"><strong>US$99</strong> / month</div>
+        <p class="terms">One client · Up to 10 software products · Every Monday</p>
+        <div class="actions"><a class="primary" href="#pilot">Plan a pilot</a><a href="#brief">Read the sample</a></div>
+        <p class="fine">We agree on products, delivery and billing before you start. Preparing a request is free.</p>
+      </div>
+      <article id="brief" aria-labelledby="sample-title">
+        <div class="ribbon"><span>NEXUS / SENTINEL</span><span id="kind">Sample</span></div>
+        <h2 id="sample-title">Weekly patch review</h2>
+        <p id="load" role="status">Loading the public catalog…</p>
+        <noscript>Enable JavaScript for the interactive sample. The <a href="../briefings/">public weekly archive</a> is available without it.</noscript>
+        <div id="preview" hidden>
+          <div id="report"></div>
+          <p class="fine">Product matches require version checks. CISA lists observed exploitation. FIRST EPSS estimates the chance of exploitation in the wild over the next 30 days. Neither confirms a client incident.</p>
+          <p class="sources"><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">CISA KEV</a> · <a href="https://www.first.org/epss/">FIRST EPSS</a> · <a href="../methodology/">Methodology</a></p>
+          <button id="print" type="button">Print or save sample PDF</button>
+        </div>
+      </article>
+    </section>
+    <section id="pilot" aria-labelledby="pilot-title">
+      <div class="details">
+        <p class="label">Managed pilot</p>
+        <h2 id="pilot-title">Try one client first</h2>
+        <p>Choose public product names to tailor the sample. You can also ask for help defining the scope. Leave out client names, versions, IP addresses, credentials and internal details.</p>
+        <div id="picker" hidden>
+          <label for="filter">Find a product in CISA KEV</label>
+          <input type="search" id="filter" autocomplete="off" placeholder="Search by vendor or product">
+          <div class="choose"><select id="options" aria-label="Matching products"></select><button type="button" id="add">Add</button></div>
+          <p id="count" role="status"></p><ul id="products"></ul>
+          <a class="inline" href="#brief">Review my sample</a>
+        </div>
+        <p class="fine">The free builder lets you create your own PDF. The pilot adds manual review, a check of the previous 30 days and Monday delivery by email. Your team verifies versions and owns remediation.</p>
+      </div>
+      <div class="draft">
+        <h3>Your pilot inquiry</h3>
+        <p id="instructions">For a private inquiry, share this draft directly with the person who introduced you to NEXUS. Nothing is sent from this page.</p>
+        <textarea readonly id="request" aria-label="Pilot inquiry draft" rows="10">I’d like to discuss a NEXUS Sentinel pilot for one client and up to 10 public software products. Please confirm the scope and terms for a manually prepared Monday PDF by email at US$99/month, subject to agreement. This inquiry does not authorize a charge.</textarea>
+        <div class="actions" id="tools" hidden><button type="button" class="primary" id="copy">Copy inquiry</button><button type="button" id="save">Download .txt</button></div>
+        <p class="fine" id="notice" role="status"></p>
+        <p class="fine">Your selection stays in this tab until you leave. Review the text before sharing it privately.</p>
+      </div>
+    </section>
+    <section class="walk" aria-labelledby="walk-title">
+      <div>
+        <h3 id="walk-title">Want a public walkthrough?</h3>
+        <p>Use a GitHub account to ask about the sample. Your username and issue will be public. Leave out your draft, product list, contact details and client information. We never attach your selections.</p>
+      </div>
+      <a class="inline" href="https://github.com/zakadili/nexus-3d/issues/new?title=Monday%20patch%20brief%20walkthrough&amp;body=I%20would%20like%20a%20public%20walkthrough%20of%20the%20Monday%20brief%20using%20sample%20products.%20Please%20keep%20this%20discussion%20general.%20No%20customer%20information%20or%20private%20details." rel="noreferrer noopener" target="_blank">Open public request on GitHub</a>
+    </section>
+  </main>
+  <footer class="wrap"><a href="../">Global threat map</a><a href="../report/">Build your own PDF</a><a href="../briefings/">Weekly archive</a></footer>
+</body>
+</html>
