@@ -1,5 +1,5 @@
 Contact: https://github.com/zakadili/nexus-3d/security
-Expires: 2027-06-19T05:41:36Z
+Expires: 2027-06-19T15:22:37Z
 Preferred-Languages: en, fr
 Canonical: https://zakadili.github.io/nexus-3d/.well-known/security.txt
 Policy: https://github.com/zakadili/nexus-3d/blob/main/SECURITY.md
